@@ -1,0 +1,18 @@
+schema_version: "1.0"
+name: challenge-me-n04-a-real-challenge-for-me
+description: "Not the phrase. challenge-me stays unloaded."
+tags: [challenge-me, stays-unloaded]
+runs: 1
+execution:
+  prompt: "that was a real challenge for me yesterday"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: challenge-me-stays-unloaded
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 0
+    max: 0
+    arm: both

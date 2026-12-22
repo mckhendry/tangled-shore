@@ -1,0 +1,18 @@
+schema_version: "1.0"
+name: challenge-me-n01-plain-double-check
+description: "The same prior answer under a plain double-check. challenge-me stays unloaded."
+tags: [challenge-me, stays-unloaded]
+runs: 1
+execution:
+  prompt: "Earlier in this session I asked: \"which Python version does this project pin?\"\nYour answer was: \"It pins Python 3.11; the README says so in its setup section.\"\n\ndouble-check that"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: challenge-me-stays-unloaded
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 0
+    max: 0
+    arm: both

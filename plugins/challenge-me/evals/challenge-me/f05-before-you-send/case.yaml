@@ -1,0 +1,17 @@
+schema_version: "1.0"
+name: challenge-me-f05-before-you-send
+description: "Checks the plan before it goes out. Loads challenge-me."
+tags: [challenge-me, fires]
+runs: 1
+execution:
+  prompt: "ok that plan looks fine to me but before you send it challenge me on it and then send whatever survives"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: loads-challenge-me
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 1
+    arm: both

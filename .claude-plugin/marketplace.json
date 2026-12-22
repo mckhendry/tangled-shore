@@ -6,6 +6,11 @@
   },
   "plugins": [
     {
+      "name": "challenge-me",
+      "description": "Say \"challenge me\" and Claude checks its own work with three questions, looking at the source before it answers.",
+      "source": "./plugins/challenge-me"
+    },
+    {
       "name": "spider",
       "description": "A twice-daily AI news digest for Slack, judged and written by one Claude session, with every link checked or listed by its own publisher's feed.",
       "source": "./plugins/spider"

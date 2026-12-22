@@ -1,0 +1,17 @@
+schema_version: "1.0"
+name: challenge-me-f01-ok-to-challenge-me
+description: "Challenge me on an idea of theirs: push-back, then a check. Loads challenge-me."
+tags: [challenge-me, fires]
+runs: 1
+execution:
+  prompt: "Let's have the nightly report run ahead of the backup job. It's OK to challenge me, we haven't tried it in that order before."
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: loads-challenge-me
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 1
+    arm: both
