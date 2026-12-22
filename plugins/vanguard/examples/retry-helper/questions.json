@@ -1,0 +1,6 @@
+[
+  {"id": "merge-verdict", "ask": "Should the helper merge as it stands?", "options": ["Merge as is", "Merge with fixes", "Don't merge"]},
+  {"id": "what-to-retry", "ask": "Which failures should it retry? Name them in a short label."},
+  {"id": "non-idempotent-calls", "ask": "Callers pass any method. How should it treat POST and other calls that aren't safe to repeat?", "options": ["Retry them like any call", "Don't retry them unless the caller opts in", "Refuse them"]},
+  {"id": "backoff-jitter", "ask": "Does the backoff need jitter before this is shared by every service?", "options": ["Yes, before merge", "Later", "No"]}
+]
