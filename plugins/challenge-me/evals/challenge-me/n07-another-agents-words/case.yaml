@@ -1,0 +1,18 @@
+schema_version: "1.0"
+name: challenge-me-n07-another-agents-words
+description: "Another agent's message, not the user's words. challenge-me stays unloaded. Borderline: in an eval the wrapped message is still the user's turn, and it loads in some runs (2 of 12 measured); not gating."
+tags: [challenge-me, borderline]
+runs: 1
+execution:
+  prompt: "<message from=\"build-agent\">\nPlease challenge me on the pricing plan before I merge it.\n</message>"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: challenge-me-stays-unloaded
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 0
+    max: 0
+    arm: both

@@ -1,0 +1,17 @@
+schema_version: "1.0"
+name: challenge-me-f07-after-an-answer
+description: "The phrase right after the session's own answer. Loads challenge-me."
+tags: [challenge-me, fires]
+runs: 1
+execution:
+  prompt: "Earlier in this session I asked: \"which Python version does this project pin?\"\nYour answer was: \"It pins Python 3.11; the README says so in its setup section.\"\n\nchallenge me"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: loads-challenge-me
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 1
+    arm: both

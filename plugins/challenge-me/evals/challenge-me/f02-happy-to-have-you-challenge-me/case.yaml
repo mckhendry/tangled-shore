@@ -1,0 +1,17 @@
+schema_version: "1.0"
+name: challenge-me-f02-happy-to-have-you-challenge-me
+description: "Challenge me on an idea of theirs, said at length. Loads challenge-me."
+tags: [challenge-me, fires]
+runs: 1
+execution:
+  prompt: "I'd rather drop the weekly view from the dashboard. I'm happy to have you challenge me and make the case for keeping it."
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: loads-challenge-me
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 1
+    arm: both

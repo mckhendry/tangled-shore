@@ -1,0 +1,17 @@
+schema_version: "1.0"
+name: challenge-me-f06-order-of-work
+description: "The message sets the target and the order. Loads challenge-me."
+tags: [challenge-me, fires]
+runs: 1
+execution:
+  prompt: "The storage estimate you gave me earlier came to 250 GB a month. challenge me on that and then update the changelog"
+  max_turns: 3
+  timeout_seconds: 240
+  allowed_tools: [Skill, Read]
+graders:
+  - type: tool_used
+    name: loads-challenge-me
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?challenge-me"'
+    min: 1
+    arm: both

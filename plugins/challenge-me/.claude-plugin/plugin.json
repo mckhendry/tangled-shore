@@ -1,0 +1,8 @@
+{
+  "name": "challenge-me",
+  "version": "1.0.0",
+  "description": "Say \"challenge me\" and Claude checks its own work with three questions, looking at the source before it answers.",
+  "author": {"name": "Kelly White"},
+  "repository": "https://github.com/mckhendry/tangled-shore",
+  "license": "MIT"
+}
