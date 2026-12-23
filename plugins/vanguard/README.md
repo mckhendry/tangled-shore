@@ -85,6 +85,10 @@ The tests passed, and the judges still found that the helper sleeps after its la
 
 That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output tokens, about $1.52 at list price. Cost grows with the size of the evidence and the number of rounds, up to three. Checking a call on a split adds one more judge: on this same small evidence, 11 to 15 seconds and $0.09 to $0.15 each. `council.md` reports each run's own time, tokens and list-price cost. On a subscription, a run counts against your usage like any other session.
 
+## Is it better than one judge?
+
+Not shown yet. [`evals/panel/`](evals/panel/) put 31 questions with provable answers to one judge and to the panel. Both got all 31 right, and the panel cost about eight times as much, so the cases were too easy to tell them apart. Use one judge, or a test, for a question the evidence plainly answers. The check on a split did pass: it upheld all 28 right calls and caught all 28 wrong ones.
+
 ## Rough edges
 
 - Two judges can raise the same new point under different ids. The example shows it (`caller-timeout` and `hardcoded-timeout`). Both get answered; you merge them when you read the result.

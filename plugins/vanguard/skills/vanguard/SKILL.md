@@ -17,7 +17,7 @@ Convene it without waiting to be asked when the work reaches one of four situati
 - a recommendation going to the user for a decision;
 - a high-stakes artifact about to ship.
 
-A call that is routine or cheap to reverse doesn't need it. Say in one line that you're convening it and what it costs: a run takes minutes, and the README's small example cost about $1.50 at list price with the default seats. The run command isn't pre-approved, so outside auto mode the user sees a permission prompt first. If the user or their instructions say to run it only when asked, do that. Never add `--outside codex` on your own: a second provider is the user's choice.
+A call that is routine or cheap to reverse doesn't need it, and neither does a question the evidence plainly answers: one judge does as well there for about an eighth of the cost. Say in one line that you're convening it and what it costs: a run takes minutes, and the README's small example cost about $1.50 at list price with the default seats. The run command isn't pre-approved, so outside auto mode the user sees a permission prompt first. If the user or their instructions say to run it only when asked, do that. Never add `--outside codex` on your own: a second provider is the user's choice.
 
 **When the user names it and you don't convene it,** even if they hedged ("if needed", "maybe"), your reply says so in one line: "I didn't take this to the Vanguard, because <reason>." When they ask for it outright, convene it; only a hedge leaves the choice to you.
 

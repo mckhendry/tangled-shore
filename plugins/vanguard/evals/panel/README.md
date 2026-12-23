@@ -2,6 +2,22 @@
 
 Three judges who talk cost more than one judge who doesn't. This eval asks whether they're also right more often, and whether the talking is what does it. It's built so the design can fail.
 
+## The result: no verdict on the panel, a pass for the split check
+
+One full run on December 23, 2026:
+
+| | Right | Flaws caught | Sound things left alone | "Can't tell" recognized | List price | Average time a case |
+|---|---|---|---|---|---|---|
+| One judge alone | 31 of 31 | 12 of 12 | 16 of 16 | 3 of 3 | $0.90 | 10 seconds |
+| Three judges, blind | 31 of 31 | 12 of 12 | 16 of 16 | 3 of 3 | $4.49 | 26 seconds |
+| Full panel | 31 of 31 | 12 of 12 | 16 of 16 | 3 of 3 | $7.52 | 48 seconds |
+
+- **Panel against one judge: no verdict.** One judge got everything right, so nothing could beat it. The cases were too easy.
+- **Discussion: no verdict.** Every judge was right in the blind round and nobody changed an answer.
+- **Split check: pass.** It upheld 28 of 28 right calls and caught 28 of 28 wrong ones, each time with a planted majority for the wrong answer.
+
+What this does show: on a short question the evidence plainly answers, one judge is enough, at about an eighth of the panel's price. Whether a panel is right more often on harder questions is still open. A test of that needs cases that one judge sometimes gets wrong.
+
 ## What it compares
 
 Every case is a small artifact with two to four yes-or-no questions. The same questions go to:
@@ -40,7 +56,7 @@ No case is dropped or reworded because of how a judge did on it. If a case turns
 ```
 python3 verify_keys.py                    # the key holds; no model
 python3 test_eval.py                      # the eval's own tests; no model
-python3 run_eval.py --out <folder>        # real model calls: expect $20 to $30 at list price
+python3 run_eval.py --out <folder>        # real model calls: the first full run cost $12.84 at list price
 python3 score.py <folder>
 ```
 
