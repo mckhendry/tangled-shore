@@ -316,6 +316,57 @@ class EvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(vg.InputError, "symlink"):
             vg.check_evidence(self.root / "brief.md", [self.root / "src"])
 
+    def test_key_shaped_text_is_refused_wherever_it_sits_and_never_printed(self):
+        # Built here, so this file holds no key-shaped text of its own.
+        a, d = "Ab3" * 30, "7Q" * 20
+        keys = ["sk-" + "ant-api03-" + a, "sk-" + "proj-" + a, "gh" + "p_" + a[:36], "github" + "_pat_" + a[:50],
+                "glpat" + "-" + a[:20], "xox" + "b-" + d, "https://hooks.slack" + ".com/services/T0/B0/" + a[:24],
+                "AK" + "IA" + d[:16], "AI" + "za" + a[:35], "sk" + "_live_" + a[:24], "np" + "m_" + a[:36],
+                "h" + "f_" + a[:34], "Account" + "Key=" + a[:86] + "==", "?si" + "g=" + a[:43] + "%3D",
+                "ey" + "J" + a[:20] + ".ey" + "J" + a[:20] + "." + a[:20],
+                "-----BEGIN RSA PRIVATE" + " KEY-----"]
+        f = self.root / "src" / "notes.md"
+        keys += ["xox" + "c-" + d, "aws_secret" + "_access_key = " + a[:40],
+                 '"AWS_SECRET' + '_KEY": "' + a[:40] + '"']
+        for key in keys:
+            for text in (f"line one\n{key}\n", json.dumps({"log": f"x\n{key}"}), f"\x1b[1;32m{key}\x1b[0m",
+                         json.dumps(f"\x1b[32m{key}"), f"\\x1b[32m{key}", f"\x1b(B{key}", f"token\\u003d{key}"):
+                f.write_text(text)
+                with self.assertRaisesRegex(vg.InputError, "notes.md line .* looks like") as e:
+                    vg.check_evidence(self.root / "brief.md", [self.root / "src"])
+                self.assertNotIn(key, str(e.exception))
+        f.write_bytes(f"k\n{keys[0]}".encode("utf-16"))
+        with self.assertRaisesRegex(vg.InputError, "looks like"):
+            vg.check_evidence(self.root / "brief.md", [f])
+        f.unlink()
+        (self.root / "brief.md").write_text(keys[2])
+        with self.assertRaisesRegex(vg.InputError, "brief.md line 1"):
+            vg.check_evidence(self.root / "brief.md", [self.root / "src"])
+        (self.root / "brief.md").write_text("brief")
+        (self.root / "src" / keys[2]).write_text("x")
+        with self.assertRaisesRegex(vg.InputError, "the name of a file") as e:
+            vg.check_evidence(self.root / "brief.md", [self.root / "src"])
+        self.assertNotIn(keys[2], str(e.exception))
+
+    def test_ordinary_text_that_resembles_a_key_passes(self):
+        (self.root / "src" / "ok.md").write_text("\n".join([
+            "task-" + "a1b2c3d4" * 5, "sk-fading-circle-container-with-long-class-name", "AK" + "IAIOSFODNN7EXAMPLE",
+            "aws_secret" + "_access_key=" + "wJalrXUtnFEMI/K7MDENG/" + "bPxRfiCYEXAMPLEKEY",
+            '"integrity": "sha512-' + "Ab3" * 28 + 'Ab=="', "a" * 40, "design=" + "Ab3" * 15, "sk-your-key-here",
+            "-----BEGIN CERTIFICATE-----", "-----BEGIN PUBLIC KEY-----"]))
+        vg.check_evidence(self.root / "brief.md", [self.root / "src"])
+        example = SCRIPT.parents[3] / "examples" / "retry-helper"
+        vg.check_tree(example / "evidence")
+        vg.check_contents(SCRIPT)
+        vg.check_contents(Path(__file__))
+
+    def test_a_key_that_lands_after_the_first_check_never_reaches_the_stage(self):
+        with mock.patch.object(vg, "check_evidence"):
+            (self.root / "src" / "late.txt").write_text("gh" + "p_" + "Ab3" * 12)
+            with self.assertRaisesRegex(vg.InputError, "looks like"):
+                vg.copy_evidence(self.root / "brief.md", [self.root / "src"], self.root / "run")
+        self.assertFalse((self.root / "run" / "stage").exists())
+
     def test_two_paths_whose_names_differ_only_in_case_are_refused(self):
         for folder, name in (("one", "README.md"), ("two", "readme.md")):
             (self.root / folder).mkdir()
@@ -512,6 +563,116 @@ class RunTest(unittest.TestCase):
             self.assertEqual(v["questions"][1]["raised_by"], "reader")
 
 
+# ---------------------------------------------------------------- the split check
+
+def said(result, why="The test output shows it."):
+    return "Reasons.\n\n```check\n" + json.dumps({"result": result, "why": why}) + "\n```\n"
+
+
+class SplitCheckTest(unittest.TestCase):
+    def setUp(self):
+        votes = {"reader": SHIP, "cold": SHIP, "contrarian": BLOCK}
+        self.v, _, self.run_dir, self.tmp = run_script({1: votes, 2: votes})
+        self.addCleanup(self.tmp.cleanup)
+        self.assertEqual(self.v["questions"][0]["result"], "split")
+
+    def judge(self, text, **more):
+        self.seen = []
+
+        def runner(prompt, stage):
+            self.seen.append((prompt, sorted(str(p.relative_to(stage)) for p in stage.rglob("*") if p.is_file())))
+            return {"ok": True, "text": text, "wall_s": 3, "session_cost_usd_list": 0.1, **more}
+        return runner
+
+    def test_the_fresh_judge_sees_the_evidence_and_the_call_but_not_the_panel(self):
+        self.assertIn("Splits with no check of the call yet: verdict.", (self.run_dir / "council.md").read_text())
+        check, error = vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("fails", "It is \"b\".")))
+        self.assertIsNone(error)
+        self.assertEqual((check["result"], check["why"]), ("fails", "It is 'b'."))
+        prompt, files = self.seen[0]
+        self.assertEqual(files, ["brief.md", "evidence/ev.md"])
+        self.assertIn('2 judges: "SHIP"', prompt)
+        for name in (*vg.NAMES.values(), "round 1 reasoning"):
+            self.assertNotIn(name.lower(), prompt.lower())
+        md = (self.run_dir / "council.md").read_text()
+        self.assertIn('Split check on verdict: a fresh judge who wasn\'t on the panel read the call "SHIP" against '
+                      'the evidence and found that the evidence supports a different answer. Its reason: "It is \'b\'."', md)
+        self.assertNotIn("no check of the call yet", md)
+        self.assertEqual(json.loads((self.run_dir / "verdict.json").read_text())["split_checks"], [check])
+        self.assertEqual(sorted(p.name for p in (self.run_dir / "checks").iterdir()),
+                         [".lock", "verdict.json", "verdict.md"])
+
+    def test_a_question_gets_one_check_and_a_failed_one_does_not_count(self):
+        for bad in (self.judge("no block"), self.judge(said("maybe")), lambda p, s: {"ok": False, "error": "boom"}):
+            check, error = vg.check_split(self.run_dir, "verdict", "SHIP", runner=bad)
+            self.assertIsNone(check)
+            self.assertTrue(error)
+        with self.assertRaises(KeyboardInterrupt):
+            vg.check_split(self.run_dir, "verdict", "SHIP", runner=mock.Mock(side_effect=KeyboardInterrupt))
+        self.assertIsNotNone(vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("fails")))[0])
+        with self.assertRaisesRegex(vg.InputError, "one check"):
+            vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))
+
+    def test_what_cannot_be_checked_is_refused_before_a_judge_starts(self):
+        never = mock.Mock(side_effect=AssertionError)
+        key = "gh" + "p_" + "Ab3" * 12
+        for qid, choice, words in (("other", "SHIP", "its splits: verdict"), ("verdict", " ", "empty"),
+                                   ("../x", "SHIP", "isn't a split"), ("verdict", f"use {key}", "looks like")):
+            with self.assertRaisesRegex(vg.InputError, words):
+                vg.check_split(self.run_dir, qid, choice, runner=never)
+        (self.run_dir / "stage" / "evidence" / "ev.md").write_text("edited after the run")
+        with self.assertRaisesRegex(vg.InputError, "changed since the run: evidence/ev.md"):
+            vg.check_split(self.run_dir, "verdict", "SHIP", runner=never)
+        with self.assertRaisesRegex(vg.InputError, "isn't a run folder"):
+            vg.check_split(self.run_dir / "stage", "verdict", "SHIP", runner=never)
+        self.assertFalse((self.run_dir / "checks").exists())
+
+    def test_a_failed_check_of_evidence_with_a_read_only_folder_leaves_the_question_free(self):
+        folder = self.run_dir / "stage" / "evidence" / "locked"
+        folder.mkdir()
+        (folder / "a.txt").write_text("a")
+        manifest = self.run_dir / "manifest.json"
+        manifest.write_text(json.dumps({"files": vg.stage_hashes(self.run_dir / "stage")}))
+        folder.chmod(0o555)
+        self.addCleanup(folder.chmod, 0o755)
+        self.assertIn("block", vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge("none"))[1])
+        self.assertIsNotNone(vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))[0])
+        self.assertEqual([p for p in (self.run_dir / "checks").iterdir() if p.is_dir()], [])
+
+    def test_the_fresh_judge_runs_on_the_model_the_runs_evidence_reader_used(self):
+        self.v["seats"]["reader"].update(model="m-2", effort="low")
+        (self.run_dir / "verdict.json").write_text(json.dumps(self.v))
+        out = json.dumps({"result": said("stands"), "session_id": "s"})
+        with mock.patch.object(vg, "_group_run", return_value=(0, out, "")) as call:
+            vg.check_split(self.run_dir, "verdict", "SHIP")
+        cmd = call.call_args.args[0]
+        self.assertEqual((cmd[cmd.index("--model") + 1], cmd[cmd.index("--effort") + 1]), ("m-2", "low"))
+
+    def test_another_checks_half_made_record_does_not_stop_this_one(self):
+        (self.run_dir / "checks").mkdir()
+        (self.run_dir / "checks" / "other.json").write_text("")
+        check, _ = vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))
+        self.assertEqual(json.loads((self.run_dir / "verdict.json").read_text())["split_checks"], [check])
+
+    def test_a_question_a_judge_raised_is_marked_as_a_judges_words(self):
+        q = self.v["questions"][0]
+        self.assertNotIn("raised this question", vg.check_prompt(q, "SHIP", "/s"))
+        self.assertIn("raised this question", vg.check_prompt({**q, "raised_by": "cold"}, "SHIP", "/s"))
+
+    def test_the_command_runs_one_claude_judge_that_reads_only_its_own_copy(self):
+        out = json.dumps({"result": said("stands"), "session_id": "s", "total_cost_usd": 0.2})
+        with mock.patch.object(vg, "_group_run", return_value=(0, out, "")) as call, \
+                mock.patch.object(vg, "claude_bin", return_value="/bin/claude"), mock.patch("sys.stdout"):
+            rc = vg.main(["check-split", "--run", str(self.run_dir), "--question", "verdict", "--choice", "SHIP",
+                          "--model", "m-1"])
+        self.assertEqual((rc, call.call_count), (0, 1))
+        cmd = call.call_args.args[0]
+        self.assertEqual(cmd[cmd.index("--model") + 1], "m-1")
+        self.assertRegex(cmd[cmd.index("--allowedTools") + 1],
+                         rf"^Read\(/{self.run_dir}/checks/verdict-[a-z0-9_]+/stage/\*\*\),")
+        self.assertNotIn("--resume", cmd)
+
+
 # ---------------------------------------------------------------- the command line
 
 class MainTest(unittest.TestCase):
@@ -532,6 +693,16 @@ class MainTest(unittest.TestCase):
             vg.OUTSIDE["engine"] = None
         self.assertEqual(rc, vg.EXIT_INPUT)
         self.assertIn("inside the git checkout", "".join(c.args[0] for c in err.write.call_args_list))
+
+    def test_a_key_in_the_questions_file_is_refused_by_file_and_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            (root / "q.json").write_text('[{"id": "a",\n  "ask": "Use gh' + "p_" + "Ab3" * 12 + '?"}]')
+            with mock.patch.object(vg, "preflight"), mock.patch("sys.stderr") as err:
+                rc = vg.main(["run", "--brief", "b.md", "--questions", str(root / "q.json"), "--evidence", "e",
+                              "--out", str(root / "run")])
+        self.assertEqual(rc, vg.EXIT_INPUT)
+        self.assertIn("q.json line 2 holds", "".join(c.args[0] for c in err.write.call_args_list))
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads and writes everything")
     def test_a_path_that_would_crash_the_copy_is_bad_input_refused_before_the_probes(self):

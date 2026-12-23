@@ -1,6 +1,6 @@
 # Vanguard
 
-A panel of three judges for one decision that matters: a design pick, a risky change, a document about to go out. Three Claude sessions read the same brief and the same frozen evidence blind, then read each other's answers and reply by name for up to two more rounds. A script turns their positions into a verdict: which questions they agreed on, where they split, who moved and why.
+A panel of three judges for one decision that matters: a design pick, a risky change, a document about to go out. Three Claude sessions read the same brief and the same frozen evidence blind, then read each other's answers and reply by name for up to two more rounds. A script turns their positions into a verdict: which questions they agreed on, where they split, who moved and why. When a split stands and you or Claude make the call, a fresh judge checks it.
 
 One reviewer gives you one opinion. Three reviewers asked together give you their first, shared opinion, since whoever speaks first anchors the rest. The Vanguard keeps round 1 blind so you get three independent reads, then lets them argue so the disagreements that survive are real ones.
 
@@ -40,6 +40,8 @@ The seats differ by role, and the contrarian runs on a different model, so the p
 4. **Stops** when every question has one answer, when no judge moves, or after round 3.
 5. Writes `council.md` (readable summary, opening with report lines you can paste anywhere) and `verdict.json` (the same, structured).
 
+**After a split,** someone has to decide. `check-split` puts that call to a fresh judge who wasn't on the panel. It gets the same brief and evidence, the question, how many judges gave each answer, and the call, but not who said what or why (a question a judge raised keeps that judge's wording, marked as such). It says whether the evidence supports the call, supports a different answer, or doesn't settle it, and its result joins the report lines. Each question gets one check, so nobody can keep asking until a judge agrees.
+
 Each judge answers questions you set, each with a label from your options or a short label of its own, in a fenced JSON block the script parses. A Claude judge whose block doesn't parse gets one turn to fix it, and its other answers still count; a codex judge gets no second turn.
 
 ## Isolation
@@ -49,6 +51,7 @@ The judges should see the evidence and nothing else: not your `CLAUDE.md`, not y
 - Each Claude seat runs `claude -p` with `--setting-sources ""` (no user, project or local settings, so no `CLAUDE.md`, memory, hooks or plugins), `--strict-mcp-config` (no MCP servers), only `Read`, `Grep` and `Glob`, allowed only under the stage, in `dontAsk` mode, from an empty working folder. Your organization's managed policy still applies.
 - The codex seat runs `codex exec` with a filesystem profile that reads the system minimum, the stage and codex's own install, and denies `/tmp`, in a read-only sandbox, with an environment stripped to an allowlist. It takes the model and reasoning effort from your codex config and loads nothing else from it, so your MCP servers don't start in the seat, and your ChatGPT account's connectors are switched off for it.
 - Evidence named like a secret (`.env`, `.git`, `*.pem`, `id_rsa` and more), symlinks, paths outside your home and temp folders, and paths inside a home dot-folder (`~/.ssh`, `~/.config`) or `~/Library` are refused before anything is sent.
+- So is anything shaped like a known kind of key in the brief, the questions or the evidence: private keys, and keys or tokens for Anthropic, OpenAI, GitHub, GitLab, Slack, AWS, Google, Stripe, npm, Hugging Face and Azure, and signed web tokens. The refusal names the file and line and never prints the key. **This is a safety net, not a guarantee.** It can't spot a password, a key of a kind it doesn't know, or anything inside an archive or a compressed file such as a PDF.
 
 `skills/vanguard/scripts/tests/acceptance.py` checks the Claude seat's isolation on your own machine, through the exact command a run uses. It stages a canary file and puts a second one outside the stage. On a first turn and a resumed turn it checks that the seat reads the staged canary, can't read the outside one, and doesn't see a word you pick from your own `CLAUDE.md`:
 
@@ -78,7 +81,7 @@ The tests passed, and the judges still found that the helper sleeps after its la
 
 ## Cost and time
 
-That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output tokens, about $1.52 at list price. Cost grows with the size of the evidence and the number of rounds, up to three. `council.md` reports each run's own time, tokens and list-price cost. On a subscription, a run counts against your usage like any other session.
+That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output tokens, about $1.52 at list price. Cost grows with the size of the evidence and the number of rounds, up to three. Checking a call on a split adds one more judge: on this same small evidence, 11 to 15 seconds and $0.09 to $0.15 each. `council.md` reports each run's own time, tokens and list-price cost. On a subscription, a run counts against your usage like any other session.
 
 ## Rough edges
 
@@ -90,7 +93,7 @@ That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output
 
 ## What this version leaves out
 
-- A check of your own call after a split. The panel's job ends at the verdict; deciding a split is yours.
+- Deciding a split. The panel reports it and `check-split` tests the call, but the call is yours.
 - More than three seats, or seats on other providers besides codex.
 
 ## Running the tests

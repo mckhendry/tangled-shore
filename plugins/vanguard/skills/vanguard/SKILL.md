@@ -1,12 +1,12 @@
 ---
 name: vanguard
-description: Use when the user asks to convene the Vanguard, a panel of three judges, on one high-stakes artifact — "/vanguard:vanguard", "convene the Vanguard", "send it to the Vanguard", "run the panel of judges", "panel review", "have the judges read this", "blind panel then talk". Three Claude judges (an evidence reader, a cold reader and a contrarian) read one brief and a frozen copy of the evidence blind, then answer each other by name for up to two more rounds, and a script returns a structured verdict. With --outside codex the contrarian runs on the codex CLI. When the work reaches a consequential choice between explicit options, suggest it once with its cost; don't run it unasked. NOT a code review of every change, and NOT a substitute for running tests.
+description: Use when the user asks to convene the Vanguard, a panel of three judges, on one high-stakes artifact — "/vanguard:vanguard", "convene the Vanguard", "send it to the Vanguard", "run the panel of judges", "panel review", "have the judges read this", "blind panel then talk". Three Claude judges (an evidence reader, a cold reader and a contrarian) read one brief and a frozen copy of the evidence blind, then answer each other by name for up to two more rounds, and a script returns a structured verdict. A fresh fourth judge then checks your call on a split. With --outside codex the contrarian runs on the codex CLI. When the work reaches a consequential choice between explicit options, suggest it once with its cost; don't run it unasked. NOT a code review of every change, and NOT a substitute for running tests.
 argument-hint: "<brief.md> <questions.json> <evidence paths...>"
 ---
 
 # The Vanguard: a panel of three judges
 
-Three judges read one artifact blind, then talk. Round 1 is blind: each judge forms its own view. In each later round every judge reads the other two in full, answers them by name, and may move, with a reason. The run stops when every question has one answer, when no judge moves, or after round 3. `scripts/vanguard.py` does the whole run; you write the brief, the questions and the evidence list, start it, and act on what it returns.
+Three judges read one artifact blind, then talk. Round 1 is blind: each judge forms its own view. In each later round every judge reads the other two in full, answers them by name, and may move, with a reason. The run stops when every question has one answer, when no judge moves, or after round 3. `scripts/vanguard.py` does the whole run; you write the brief, the questions and the evidence list, start it, and act on what it returns. When a split stands and you make the call, the same script puts that call to a fresh judge.
 
 ## When to use it
 
@@ -46,7 +46,9 @@ Run it with Bash's `run_in_background`: a run takes several minutes. `--out` mus
 - 0: converged.
 - 10: not settled. A split stands, a question is incomplete, or a raised point went unanswered.
 - 1: a runner fault. A Claude seat failed twice, or the codex seat once (it isn't retried). The files so far are kept.
-- 2: bad input or missing setup, refused before anything is sent: a missing brief, a symlink or a secret-like name (`.env`, `.git`, `*.pem` and the like) in the evidence, evidence outside the home and temp folders or inside a home dot-folder, a missing `claude` (or `codex` when asked for), or a seat that can't sign in.
+- 2: bad input or missing setup, refused before anything is sent: a missing brief, a symlink or a secret-like name (`.env`, `.git`, `*.pem` and the like) in the evidence, text shaped like a key (an API key, an access token, a private key) in the brief, the questions or the evidence, evidence outside the home and temp folders or inside a home dot-folder, a missing `claude` (or `codex` when asked for), or a seat that can't sign in.
+
+When it refuses a key, it names the file and line, never the key. Show the user that place and let them decide what to take out; don't edit the evidence to get past it unasked. If the key is real and was already shared, say it should be revoked. The screen knows common key shapes only, so look for passwords and customer data yourself before you stage a file.
 
 ## Step 3: act on the result
 
@@ -54,15 +56,30 @@ Read `<run>/council.md` (the summary, opening with `## Report lines`) and `<run>
 
 1. **Findings** amend the artifact; you apply them. Settle a judge's factual claim by a test on real data where you can, not by argument.
 2. **A split whose `route` is `ask-owner`:** a judge named it as turning on what the person the work is for would want. Put it to that person with your recommendation.
-3. **A split whose `route` is `convener`:** decide it on the merits, and give the strongest reason on the losing side.
+3. **A split whose `route` is `convener`:** decide it on the merits, note the strongest reason on the losing side, then have the call checked (below).
 4. **An `incomplete` question** had a judge whose answer didn't parse: read that answer and decide. **An `unsettled` question** was raised in the last round and answered once: weigh it as findings.
+
+### Check your call on a split
+
+You made the call, so you aren't the one to say it holds. Put each one to a fresh judge who wasn't on the panel:
+
+```bash
+python3 ${CLAUDE_SKILL_DIR}/scripts/vanguard.py check-split --run <run folder> --question <id> --choice "<your call, one line, without your reasons>"
+```
+
+It runs one Claude session on the model that run's evidence reader used (`--model <model id>` swaps it; `--outside codex` puts it to codex, only when the user asked for that). That judge reads the brief, the evidence, the question, how many judges gave each answer, and your call. It never sees who said what or why, except that a question a judge raised keeps that judge's wording, marked as such. It answers with one of three results:
+
+- `stands`: the evidence supports your call.
+- `fails`: it supports a different answer. Decide again with that reason in hand, and report the call before and after. You may keep your call; say why.
+- `not-shown`: the evidence doesn't settle it. Say so, and name what would.
+
+A question gets one check, so don't reword a call to get a better answer. A check that dies or can't be read doesn't count (exit 1). An `ask-owner` split isn't checked unless the user asks: it's their preference, not a fact in the evidence. If your call rests on something the panel never saw, the check can't confirm it, so run the panel again with it in the evidence.
 
 ## Step 4: report it
 
-Carry the report lines from `council.md` word for word, in order, each as its own line: they come from `verdict.json`, so a split never reads as agreement. After the line it concerns, add your part: on a split, your call and the strongest reason against it; on `ask-owner`, that it's theirs to decide. Then who moved and why (from `moves`), and the cost (wall time and tokens from `totals`). Never present a split as a question.
+Carry the report lines from `council.md` word for word, in order, each as its own line: they come from `verdict.json`, so a split never reads as agreement. After the line it concerns, add your part: on a split, your call and the strongest reason against it; on `ask-owner`, that it's theirs to decide. Copy the lines after your last check, since each check adds its own line. If a split went unchecked, say so. Then who moved and why (from `moves`), and the cost (wall time and tokens from `totals`, plus each check's time and cost). Never present a split as a question.
 
 ## What it doesn't do
 
 - Decide a split, edit the artifact, or post anything. You do those.
-- Run a second check on your call after a split. The first version leaves that out.
 - Give the Claude seats command access.

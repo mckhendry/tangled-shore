@@ -40,7 +40,8 @@ the plugin's README.
 
 Ask Claude to "convene the Vanguard" on one decision that matters, and three Claude judges read the same brief and
 evidence blind, then answer each other by name and return a verdict: where they agreed, where they split, who moved
-and why. It needs Python 3.9 or later. See [`plugins/vanguard/README.md`](plugins/vanguard/README.md).
+and why. If a split stands, a fresh judge checks the call you make on it. It needs Python 3.9 or later. See
+[`plugins/vanguard/README.md`](plugins/vanguard/README.md).
 
 ## Forks and clones
 
