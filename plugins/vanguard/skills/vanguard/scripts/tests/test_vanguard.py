@@ -3,6 +3,7 @@ _group_run, which is patched to fail loudly, and a run is driven by scripted fak
 import importlib.util
 import json
 import os
+import re
 import stat
 import tempfile
 import threading
@@ -473,10 +474,37 @@ class RunTest(unittest.TestCase):
         self.assertIn('Answer with one of: "int" | "int | None".', fake.calls[0]["prompt"])
         self.assertEqual(vg.piped(["yes", "no"]), "yes | no")
 
+    def test_no_text_a_judge_or_the_user_writes_can_break_a_line_or_a_table_row(self):
+        odd = "one\nbroken | <b> \\ `c` __d__ \u2028 \ud800"
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "q.json").write_text(json.dumps([
+                {"id": "returns", "ask": odd, "options": ["fine", odd]}, {"id": "own", "ask": odd}]))
+            qs = vg.load_questions(Path(d) / "q.json")
+        a = {"returns": "fine", "own": "x"}
+        b = {"returns": odd, "own": odd}
+        point = {"id": "extra", "ask": odd, "mine": odd}
+        late = {"id": "late", "ask": odd, "mine": odd}
+        moved = [{"q": "own", "because_of": odd, "why": odd}]
+        with_extra = [{**x, "extra": odd} for x in (a, b)]
+        _, _, run, tmp = run_script({
+            1: {"reader": (a, [], [], [point]), "cold": a, "contrarian": b},
+            2: {"reader": with_extra[0], "cold": (with_extra[1], moved), "contrarian": with_extra[1]},
+            3: {"reader": (with_extra[0], [], [], [late]), "cold": with_extra[1], "contrarian": with_extra[1]}}, qs)
+        with tmp:
+            lines = (run / "council.md").read_text().split("\n")
+        self.assertEqual([x for x in lines if x.startswith("broken") or "\u2028" in x], [])
+        table = [x for x in lines if x.startswith("| ")]
+        self.assertEqual({len(re.findall(r"(?<!\\)(?:\\\\)*\|", x)) for x in table}, {11}, table)
+        self.assertEqual(vg.shown("a\\|b <T> __x__"), r"a\\\|b \<T\> \_\_x\_\_")
+        self.assertTrue(any(x.startswith("- Round 2: Cold reader moved on own") for x in lines))
+        self.assertTrue(any("**late**" in x for x in lines))
+
     def test_half_a_character_pair_in_an_answer_never_ends_the_run(self):
         out = json.dumps({"result": "Reasons \ud800", "session_id": "s"})
         with tempfile.TemporaryDirectory() as d, mock.patch.object(vg, "_group_run", return_value=(0, out, "")):
             self.assertEqual(vg.run_claude(["claude"], "p", d, Path(d) / "log.json")["text"], "Reasons ?")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(vg, "_group_run", return_value=(1, out, "")):
+            self.assertEqual(vg.run_claude(["claude"], "p", d, Path(d) / "log.json")["error"], "exit 1: Reasons ?")
         votes = {s: {"verdict": "SHIP", "naming": "x \ud800"} for s in vg.SEATS}
         v, _, run, tmp = run_script({1: votes, 2: votes}, Q)
         with tmp:

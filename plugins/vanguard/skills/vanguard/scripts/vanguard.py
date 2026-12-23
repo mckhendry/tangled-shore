@@ -149,10 +149,17 @@ def load_questions(path):
         if opts is not None and (not isinstance(opts, list) or len(opts) < 2
                                  or not all(isinstance(o, str) and o.strip() for o in opts)):
             raise InputError(f"question {q['id']!r}: options, when given, are two or more strings")
+        if opts is not None:  # a judge's label takes an option's spelling, and every label is one line
+            opts = q["options"] = [flat(o) for o in opts]
         if opts is not None and len({norm(o) for o in opts}) < len(opts):  # one answer would match both
             raise InputError(f"question {q['id']!r}: two options are the same option once case, "
                              f"spacing and trailing punctuation are ignored")
     return qs
+
+
+def flat(text):
+    """The text on one line."""
+    return " ".join(str(text).split())
 
 
 def norm(label):
@@ -604,7 +611,8 @@ def run_claude(cmd, prompt, cwd, log):
     except ValueError:
         return {"ok": False, "error": f"exit {rc}, no JSON on stdout; stderr: {redact(err[-500:])}", "wall_s": wall}
     if rc != 0 or data.get("is_error") or not isinstance(data.get("result"), str):
-        return {"ok": False, "error": f"exit {rc}: {redact(str(data.get('result'))[:500])}", "wall_s": wall}
+        said = redact(writable(str(data.get("result")))[:500])
+        return {"ok": False, "error": f"exit {rc}: {said}", "wall_s": wall}
     if not data.get("session_id"):  # the talk rounds resume this session: without it the seat
         return {"ok": False, "error": "claude -p returned no session_id", "wall_s": wall}  # loses its role
     return {"ok": True, "text": writable(data["result"]), "session_id": data.get("session_id"), "wall_s": wall,
@@ -1160,7 +1168,7 @@ class Council:
 
 def write_verdict(run_dir, v):
     """Each file written whole, then moved into place, so a reader never sees it half-written."""
-    for name, text in (("verdict.json", json.dumps(v, indent=1) + "\n"), ("council.md", render(v))):
+    for name, text in (("verdict.json", json.dumps(v, indent=1) + "\n"), ("council.md", writable(render(v)))):
         fd, tmp = tempfile.mkstemp(dir=run_dir, prefix=f".{name}.")  # unique per call: a signal
         with os.fdopen(fd, "w") as fh:                                 # handler's write can't share it
             fh.write(text)
@@ -1282,24 +1290,31 @@ def report_lines(v):
     return out
 
 
+def shown(text):
+    """Text on one line that Markdown shows as it stands, in a table cell too: `int | None`, `List[int]`,
+    `Map<K>`, `__init__`."""
+    return re.sub(r"([\\`*\[\]<>~&|]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9]))", r"\\\1", flat(text))
+
+
 def render(v):
     out = [f"# Vanguard result: {v['status']} (stopped: {v['stopped_by']}, rounds: {v['rounds']})", ""]
     if v.get("fault"):
-        out += [f"**Fault:** {v['fault']}", ""]
+        out += [f"**Fault:** {shown(v['fault'])}", ""]
     out += ["## Report lines", "", *report_lines(v), ""]
     for q in v["questions"]:
         raised = f" (raised by {NAMES[q['raised_by']]})" if q.get("raised_by") else ""
-        sides = "; ".join(f"{a['label']} ({', '.join(NAMES[s] for s in a['seats'])})" for a in q["answers"])
+        sides = "; ".join(f"{shown(a['label'])} ({', '.join(NAMES[s] for s in a['seats'])})" for a in q["answers"])
         missing = f" No parsed answer from {', '.join(NAMES[s] for s in q.get('unparsed') or [])}." \
             if q.get("unparsed") else ""
         if q["result"] == "unanimous":
-            out.append(f"- **{q['id']}**{raised}: all three judges: {q['answers'][0]['label']}")
+            out.append(f"- **{q['id']}**{raised}: all three judges: {shown(q['answers'][0]['label'])}")
         else:
             out.append(f"- **{q['id']}**{raised}: {q['result']}: {sides}.{missing} Route: {q['route']}.")
     for p in v.get("raised_unsettled") or []:
         why = p.get("not_asked") or "raised in the last complete round, so no other judge answered it"
         out.append(f"- **{p['id']}** (raised by {NAMES[p['raised_by']]}, round {p['raised_in']}): "
-                   f"not settled: {why}. {NAMES[p['raised_by']]}'s label: {p['raiser_label']}. Ask: {p['ask']}")
+                   f"not settled: {why}. {NAMES[p['raised_by']]}'s label: {shown(p['raiser_label'])}. "
+                   f"Ask: {shown(p['ask'])}")
     checked = {c["q"] for c in v.get("split_checks") or []}
     unchecked = [q["id"] for q in v["questions"] if q["result"] == "split" and q["id"] not in checked]
     if unchecked and checkable(v["stopped_by"], v["rounds"]):
@@ -1308,10 +1323,10 @@ def render(v):
     if not v["moves"]:
         out.append("No judge moved.")
     for m in v["moves"]:
-        because = f", because of {m['because_of']}" if m.get("because_of") else ""
-        why = f": {m['why']}" if m.get("why") else ""
+        because = f", because of {shown(m['because_of'])}" if m.get("because_of") else ""
+        why = f": {shown(m['why'])}" if m.get("why") else ""
         out.append(f"- Round {m['round']}: {NAMES[m['seat']]} moved on {m['q']} from "
-                   f"\"{m['from']}\" to \"{m['to']}\"{because}{why}")
+                   f"\"{shown(m['from'])}\" to \"{shown(m['to'])}\"{because}{why}")
     qids = [q["id"] for q in v["questions"]]
     out += ["", "## Positions by round", "", "| Question | " + " | ".join(
         f"r{r} {NAMES[s]}" for r in range(1, v["rounds"] + 1) for s in SEATS) + " |",
@@ -1321,7 +1336,7 @@ def render(v):
         for rnd in v.get("positions", []):
             for s in SEATS:
                 p = rnd.get(s)
-                row.append(p.get(qid, "").replace("|", "\\|") if isinstance(p, dict) else "unparsed")
+                row.append(shown(p.get(qid, "")) if isinstance(p, dict) else "unparsed")
         out.append(f"| {qid} | " + " | ".join(row) + " |")
     t = v["totals"]
     seats = v.get("seats") or {}
