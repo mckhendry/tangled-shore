@@ -129,7 +129,7 @@ class InputError(Exception):
 
 def load_questions(path):
     try:
-        qs = json.loads(Path(path).read_text())
+        qs = load_json(Path(path).read_text())
     except (OSError, ValueError) as e:
         raise InputError(f"questions file {path}: {e}")
     if not isinstance(qs, list) or not qs:
@@ -161,6 +161,16 @@ def norm(label):
     return " ".join(str(label).split()).casefold().rstrip(" .,;:!?…")
 
 
+def writable(text):
+    """The text with any half of a broken character pair replaced: it can't be written to a file."""
+    return text.encode("utf-8", "replace").decode()
+
+
+def load_json(text):
+    """JSON from a judge or the questions file. Cleaned once read: an escape can spell half a pair (\\ud800)."""
+    return json.loads(writable(json.dumps(json.loads(text), ensure_ascii=False)))
+
+
 def parse_block(text, questions):
     """The answer's last ```council block, checked against this round's questions.
     Returns a dict: positions (each question id that parsed to its label, an option's own
@@ -174,7 +184,7 @@ def parse_block(text, questions):
         out["problems"] = ["no ```council block at the end of the answer"]
         return out
     try:
-        data = json.loads(blocks[-1])
+        data = load_json(blocks[-1])
     except ValueError as e:
         out["problems"] = [f"the ```council block is not valid JSON: {e}"]
         return out
@@ -358,10 +368,15 @@ def block_instructions(questions, n):
              "",
              f"The questions (round {n}):"]
     for q in questions:
-        opts = f" Answer with one of: {' | '.join(q['options'])}." if q.get("options") else \
+        opts = f" Answer with one of: {piped(q['options'])}." if q.get("options") else \
             " Answer with a short label (a few words) of your own."
         lines.append(f"- `{q['id']}`: {q['ask']}{opts}")
     return "\n".join(lines)
+
+
+def piped(labels):
+    """Labels in one line with a pipe between them, each in quotes when one holds a pipe itself."""
+    return " | ".join(json.dumps(x, ensure_ascii=False) if any("|" in y for y in labels) else x for x in labels)
 
 
 def round1_prompt(seat, brief_text, questions, stage):
@@ -405,7 +420,7 @@ def talk_prompt(seat, n, answers, history, questions, stage, own_previous=None, 
                  "here, use that label word for word. When two or more labels here name your plan, "
                  "use the one listed first, even if another is yours: every judge follows this rule, "
                  "so you all land on the same words.\n"
-                 + "\n".join(f"- `{q['id']}`: " + (" | ".join(labels[q["id"]]) or "(new this round)")
+                 + "\n".join(f"- `{q['id']}`: " + (piped(labels[q["id"]]) or "(new this round)")
                              for q in questions))
     parts.append(block_instructions(questions, n))
     return "\n\n".join(parts) + "\n"
@@ -592,7 +607,7 @@ def run_claude(cmd, prompt, cwd, log):
         return {"ok": False, "error": f"exit {rc}: {redact(str(data.get('result'))[:500])}", "wall_s": wall}
     if not data.get("session_id"):  # the talk rounds resume this session: without it the seat
         return {"ok": False, "error": "claude -p returned no session_id", "wall_s": wall}  # loses its role
-    return {"ok": True, "text": data["result"], "session_id": data.get("session_id"), "wall_s": wall,
+    return {"ok": True, "text": writable(data["result"]), "session_id": data.get("session_id"), "wall_s": wall,
             "usage": turn_usage(data), "session_cost_usd_list": data.get("total_cost_usd"),
             "models": sorted((data.get("modelUsage") or {}).keys()),
             "denials": len(data.get("permission_denials") or [])}
@@ -1306,7 +1321,7 @@ def render(v):
         for rnd in v.get("positions", []):
             for s in SEATS:
                 p = rnd.get(s)
-                row.append(p.get(qid, "") if isinstance(p, dict) else "unparsed")
+                row.append(p.get(qid, "").replace("|", "\\|") if isinstance(p, dict) else "unparsed")
         out.append(f"| {qid} | " + " | ".join(row) + " |")
     t = v["totals"]
     seats = v.get("seats") or {}
@@ -1368,7 +1383,7 @@ def parse_check(text):
     """(result, why) from the last check block, or None when there is no readable one."""
     blocks = CHECK_RE.findall(text or "")
     try:
-        got = json.loads(blocks[-1])
+        got = load_json(blocks[-1])
         result, why = got["result"], one_line(got["why"])
     except (IndexError, ValueError, KeyError, TypeError):
         return None

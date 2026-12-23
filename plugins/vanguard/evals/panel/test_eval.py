@@ -86,7 +86,7 @@ class RunnerTest(unittest.TestCase):
                 q = json.loads((copy / "verdict.json").read_text())["questions"][0]
                 self.assertEqual([(x["label"], len(x["seats"])) for x in q["answers"]], [("No", 2), ("Yes", 1)])
 
-    def test_the_lone_judge_gets_the_strongest_seats_model_and_no_key(self):
+    def test_the_lone_judge_gets_the_evidence_readers_model_and_no_key(self):
         questions = [{"id": "a", "ask": "Is it?", "options": ["Yes", "No"]}]
         said = {"ok": True, "text": '```council\n{"positions": {"a": "yes"}}\n```', "wall_s": 1,
                 "session_cost_usd_list": 0.1}

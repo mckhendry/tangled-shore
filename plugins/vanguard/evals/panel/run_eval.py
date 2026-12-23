@@ -26,7 +26,7 @@ spec = importlib.util.spec_from_file_location("vanguard", SCRIPT)
 vg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vg)
 
-SOLO = tuple(vg.MODELS["reader"])  # the panel's strongest default seat, so the lone judge isn't a weaker model
+SOLO = tuple(vg.MODELS["reader"])  # the evidence reader's model and effort, without its role
 UNSURE = "The evidence doesn't settle it"
 
 

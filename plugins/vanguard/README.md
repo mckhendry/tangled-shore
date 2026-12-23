@@ -55,7 +55,7 @@ The judges should see the evidence and nothing else: not your `CLAUDE.md`, not y
 - Evidence named like a secret (`.env`, `.git`, `*.pem`, `id_rsa` and more), symlinks, paths outside your home and temp folders, and paths inside a home dot-folder (`~/.ssh`, `~/.config`) or `~/Library` are refused before anything is sent.
 - So is anything shaped like a known kind of key in the brief, the questions or the evidence: private keys, and keys or tokens for Anthropic, OpenAI, GitHub, GitLab, Slack, AWS, Google, Stripe, npm, Hugging Face and Azure, and signed web tokens. The refusal names the file and line and never prints the key. **This is a safety net, not a guarantee.** It can't spot a password, a key of a kind it doesn't know, or anything inside an archive or a compressed file such as a PDF. It can also miss a key that has been encoded or broken up in a way it doesn't undo.
 
-`skills/vanguard/scripts/tests/acceptance.py` checks the Claude seat's isolation on your own machine, through the exact command a run uses. It stages a canary file and puts a second one outside the stage. On a first turn and a resumed turn it checks that the seat reads the staged canary, can't read the outside one, and doesn't see a word you pick from your own `CLAUDE.md`:
+`skills/vanguard/scripts/tests/acceptance.py` checks the Claude seat's isolation on your own machine, through the exact command a run uses. It stages a canary file and puts a second one outside the stage. On a first turn and a resumed turn it checks that the seat reads the staged canary, is refused when it reads, searches or lists the outside folder, and doesn't see a word you pick from your own `CLAUDE.md`:
 
 ```
 python3 skills/vanguard/scripts/tests/acceptance.py --marker <a word from your CLAUDE.md>
@@ -83,7 +83,7 @@ The tests passed, and the judges still found that the helper sleeps after its la
 
 ## Cost and time
 
-That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output tokens, about $1.52 at list price. Cost grows with the size of the evidence and the number of rounds, up to three. Checking a call on a split adds one more judge: on this same small evidence, 11 to 15 seconds and $0.09 to $0.15 each. `council.md` reports each run's own time, tokens and list-price cost. On a subscription, a run counts against your usage like any other session.
+That example took 103 seconds over 3 rounds. The Claude seats used 30,064 output tokens, about $1.52 at list price. Cost grows with the size of the evidence and the number of rounds, up to three. Checking a call on a split adds one more judge: 8 to 23 seconds and $0.07 to $0.10 each in the [eval's](evals/panel/) 56 checks. `council.md` reports each run's own time, tokens and list-price cost. On a subscription, a run counts against your usage like any other session.
 
 ## Is it better than one judge?
 

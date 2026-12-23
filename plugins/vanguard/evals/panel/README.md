@@ -22,7 +22,7 @@ What this does show: on a short question the evidence plainly answers, one judge
 
 Every case is a small artifact with two to four yes-or-no questions. The same questions go to:
 
-1. **One judge alone:** the panel's strongest default seat (`claude-opus-5-6`, high effort), with no role and no mention of other judges.
+1. **One judge alone:** the evidence reader's model (`claude-opus-5-6`, high effort), with no role and no mention of other judges.
 2. **Three judges, blind:** the panel's own first round. The answer is whatever at least two of them said.
 3. **The full panel:** the same three judges after they've read and answered each other.
 

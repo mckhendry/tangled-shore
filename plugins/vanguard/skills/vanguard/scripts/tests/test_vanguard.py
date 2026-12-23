@@ -463,6 +463,26 @@ class MovesTest(unittest.TestCase):
 
 
 class RunTest(unittest.TestCase):
+    def test_a_label_with_a_pipe_keeps_every_vote_under_its_own_judge(self):
+        qs = [{"id": "returns", "ask": "What does it return?", "options": ["int", "int | None"]}]
+        votes = {"reader": {"returns": "int"}, "cold": {"returns": "int"}, "contrarian": {"returns": "int | None"}}
+        _, fake, run, tmp = run_script({1: votes, 2: votes}, qs)
+        with tmp:
+            md = (run / "council.md").read_text()
+        self.assertIn("| returns | int | int | int \\| None | int | int | int \\| None |", md)
+        self.assertIn('Answer with one of: "int" | "int | None".', fake.calls[0]["prompt"])
+        self.assertEqual(vg.piped(["yes", "no"]), "yes | no")
+
+    def test_half_a_character_pair_in_an_answer_never_ends_the_run(self):
+        out = json.dumps({"result": "Reasons \ud800", "session_id": "s"})
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(vg, "_group_run", return_value=(0, out, "")):
+            self.assertEqual(vg.run_claude(["claude"], "p", d, Path(d) / "log.json")["text"], "Reasons ?")
+        votes = {s: {"verdict": "SHIP", "naming": "x \ud800"} for s in vg.SEATS}
+        v, _, run, tmp = run_script({1: votes, 2: votes}, Q)
+        with tmp:
+            self.assertEqual(v["status"], "converged")
+            self.assertIn("x ?", (run / "council.md").read_text())
+
     def test_claude_only_run_converges_blind_then_resumed(self):
         v, fake, run, tmp = run_script({1: {"reader": SHIP, "cold": SHIP, "contrarian": BLOCK},
                                         2: {"reader": SHIP, "cold": SHIP, "contrarian": MOVE}})
@@ -590,7 +610,8 @@ class SplitCheckTest(unittest.TestCase):
 
     def test_the_fresh_judge_sees_the_evidence_and_the_call_but_not_the_panel(self):
         self.assertIn("Splits with no check of the call yet: verdict.", (self.run_dir / "council.md").read_text())
-        check, error = vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("fails", "It is \"b\".")))
+        judge = self.judge(said("fails", "It is \"b\"."))
+        check, error = vg.check_split(self.run_dir, "verdict", "SHIP", runner=judge)
         self.assertIsNone(error)
         self.assertEqual((check["result"], check["why"]), ("fails", "It is 'b'."))
         prompt, files = self.seen[0]
@@ -600,7 +621,8 @@ class SplitCheckTest(unittest.TestCase):
             self.assertNotIn(name.lower(), prompt.lower())
         md = (self.run_dir / "council.md").read_text()
         self.assertIn('Split check on verdict: a fresh judge who wasn\'t on the panel read the call "SHIP" against '
-                      'the evidence and found that the evidence supports a different answer. Its reason: "It is \'b\'."', md)
+                      'the evidence and found that the evidence supports a different '
+                      'answer. Its reason: "It is \'b\'."', md)
         self.assertNotIn("no check of the call yet", md)
         self.assertEqual(json.loads((self.run_dir / "verdict.json").read_text())["split_checks"], [check])
         self.assertEqual(sorted(p.name for p in (self.run_dir / "checks").iterdir()),
@@ -616,6 +638,11 @@ class SplitCheckTest(unittest.TestCase):
         self.assertIsNotNone(vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("fails")))[0])
         with self.assertRaisesRegex(vg.InputError, "one check"):
             vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))
+
+    def test_half_a_character_pair_in_the_reason_never_costs_a_finished_check(self):
+        judge = self.judge(said("stands", "It shows \ud800."))
+        self.assertEqual(vg.check_split(self.run_dir, "verdict", "SHIP", runner=judge)[0]["why"], "It shows ?.")
+        self.assertIn("It shows ?.", (self.run_dir / "council.md").read_text())
 
     def test_what_cannot_be_checked_is_refused_before_a_judge_starts(self):
         never = mock.Mock(side_effect=AssertionError)
