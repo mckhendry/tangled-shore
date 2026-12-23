@@ -13,7 +13,7 @@ One reviewer gives you one opinion. Three reviewers asked together give you thei
 
 Then ask Claude Code to "convene the Vanguard" on something, or run `/vanguard:vanguard`. The skill writes the brief, the questions and the evidence list with you, and runs the panel.
 
-**It also starts on its own** when the work reaches a design pick between options, a split between reviewers that a test can't settle, a recommendation you're about to decide on, or something high-stakes about to ship. That spends your usage, so Claude says when it's doing it, and outside auto mode you get a permission prompt first. To have it run only when you ask, put "Convene the Vanguard only when I ask" in your `CLAUDE.md`.
+**It also starts on its own** when the work reaches a design pick between options, a split between reviewers that a test can't settle, a recommendation you're about to decide on, or something high-stakes about to ship. That spends your usage, so Claude says when it's doing it, and unless your settings already allow the command, you get a permission prompt first. To have it run only when you ask, put "Convene the Vanguard only when I ask" in your `CLAUDE.md`.
 
 ## Requirements
 

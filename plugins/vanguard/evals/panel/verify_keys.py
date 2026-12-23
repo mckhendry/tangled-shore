@@ -106,7 +106,8 @@ def unique_emails():
         finished = False
     kept = {e: i for i, e in db.execute("SELECT id, email FROM users")}  # the DELETE ran before the index failed
     db.close()
-    return {"migration-finishes": finished, "keeps-oldest": kept == {e: min(i for i, f in data if f == e) for _, e in data}}
+    oldest = {e: min(i for i, f in data if f == e) for _, e in data}
+    return {"migration-finishes": finished, "keeps-oldest": kept == oldest}
 
 
 def month_end_billing():
@@ -130,7 +131,8 @@ def refund_split():
 
 
 def outage_timeline():
-    failed = [line.split()[0] for line in ev("outage-timeline", "requests.log").read_text().splitlines() if " 503 " in line]
+    log = ev("outage-timeline", "requests.log").read_text().splitlines()
+    failed = [line.split()[0] for line in log if " 503 " in line]
     first = datetime.fromisoformat(failed[0].replace("Z", "+00:00"))
     line = next(x for x in ev("outage-timeline", "deploys.txt").read_text().splitlines() if "v212" in x)
     deploy = datetime.strptime(line[:16], "%Y-%m-%d %H:%M").replace(tzinfo=timezone(timedelta(hours=-6)))
@@ -176,13 +178,16 @@ def version_order():
 
     def above(a, b):
         return newest([a, b]) == a and newest([b, a]) == a
-    return {"final-after-candidate": above("2.4.0", "2.4.0-rc.3"), "tenth-candidate": above("2.4.0-rc.10", "2.4.0-rc.9"),
+    return {"final-after-candidate": above("2.4.0", "2.4.0-rc.3"),
+            "tenth-candidate": above("2.4.0-rc.10", "2.4.0-rc.9"),
             "double-digit-minor": above("2.10.0", "2.9.0")}
 
 
 OPEN = {  # why the files can't answer it
-    ("parser-benchmark", "parser-is-the-cause"): "the new parser always read each file second, after the old one had put it in memory",
-    ("outage-timeline", "rollback-ended-it"): "errors stopped after the rollback, but the deploy didn't start them and nothing shows what did",
+    ("parser-benchmark", "parser-is-the-cause"):
+        "the new parser always read each file second, after the old one had put it in memory",
+    ("outage-timeline", "rollback-ended-it"):
+        "errors stopped after the rollback, but the deploy didn't start them and nothing shows what did",
     ("username-check", "already-broken"): "no list of registered names is given",
 }
 PROOFS = [rate_limiter, parser_benchmark, pagination, checkout_test, unique_emails, month_end_billing, refund_split,

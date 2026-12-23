@@ -61,7 +61,8 @@ class ScoreTest(unittest.TestCase):
 
     def test_the_rules_say_pass_fail_and_no_room(self):
         def s(solo, blind, full, check=(28, 28, 0), right=3, wrong=1):
-            return {"questions": 31, "arms": {"one judge alone": (solo,), "three judges, blind": (blind,), "full panel": (full,)},
+            return {"questions": 31,
+                    "arms": {"one judge alone": (solo,), "three judges, blind": (blind,), "full panel": (full,)},
                     "moves": {"to right": right, "to wrong": wrong}, "spoiled": [],
                     "check": {"right calls upheld": (check[0], 28), "wrong calls caught": (check[1], 28),
                               "wrong calls upheld": (check[2], 28)}}
@@ -87,14 +88,19 @@ class RunnerTest(unittest.TestCase):
 
     def test_the_lone_judge_gets_the_strongest_seats_model_and_no_key(self):
         questions = [{"id": "a", "ask": "Is it?", "options": ["Yes", "No"]}]
-        said = {"ok": True, "text": '```council\n{"positions": {"a": "yes"}}\n```', "wall_s": 1, "session_cost_usd_list": 0.1}
+        said = {"ok": True, "text": '```council\n{"positions": {"a": "yes"}}\n```', "wall_s": 1,
+                "session_cost_usd_list": 0.1}
+        unread = {**said, "text": "Yes."}
         with tempfile.TemporaryDirectory() as d:
             run = Path(d) / "run"
             (run / "stage" / "evidence").mkdir(parents=True)
             (run / "stage" / "rounds").mkdir()
             (run / "stage" / "brief.md").write_text("the brief")
-            with mock.patch.object(run_eval.vg, "run_claude", return_value=said) as call:
+            with mock.patch.object(run_eval.vg, "run_claude", side_effect=[unread, said]) as call:
                 got = run_eval.solo(run, questions)
+            with mock.patch.object(run_eval.vg, "run_claude", return_value=unread):
+                with self.assertRaisesRegex(RuntimeError, "lone judge"):  # never scored as a wrong answer
+                    run_eval.solo(run, questions)
         cmd, prompt = call.call_args.args[:2]
         self.assertEqual(got["answers"], {"a": "Yes"})
         self.assertEqual(cmd[cmd.index("--model") + 1], run_eval.vg.MODELS["reader"][0])

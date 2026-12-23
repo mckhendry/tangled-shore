@@ -742,7 +742,8 @@ KEYS = [(kind, re.compile(pattern)) for kind, pattern in (
                                  rb"|hooks\.slack\.com/(?:services|workflows|triggers)/[A-Za-z0-9_/-]{20,}"),
     # Not the keys AWS's own documentation uses, which end in EXAMPLE.
     ("an AWS access key", _START + rb"A(?:KIA|SIA)(?![0-9A-Z]{9}EXAMPLE)[0-9A-Z]{16}(?![0-9A-Za-z])"),
-    ("an AWS secret key", rb"(?i:aws_?secret_?(?:access_?)?key)(?:\\?[\"'])?\s*[:=]\s*(?:\\?[\"'])?"
+    ("an AWS secret key", rb"(?i:aws[_-]?secret[_-]?(?:access[_-]?)?key|secret[_-]?access[_-]?key)"
+                          rb"(?:\\?[\"'])?(?:\s*[:=>]\s*|\s+)(?:\\?[\"'])?"
                           rb"(?![A-Za-z0-9/+]{30}EXAMPLEKEY)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])"),
     ("a Google API key", _START + rb"AIza[A-Za-z0-9_-]{35}"),
     ("a Stripe key", _START + rb"[rs]k_live_[A-Za-z0-9]{16,}"),
@@ -754,17 +755,24 @@ KEYS = [(kind, re.compile(pattern)) for kind, pattern in (
 )]
 
 
-# Terminal colour codes, raw or written out, and string escapes: a key right after one starts a word.
-ESCAPES = re.compile(rb"(?:\x1b|\\x1b|\\u001b|\\033|\\e)(?:\[[0-9;?]*[A-Za-z]|[()][A-Z0-9])"
-                     rb"|\\u[0-9A-Fa-f]{4}|\\x[0-9A-Fa-f]{2}", re.I)
+# Terminal colour codes, raw or written out. One can sit before a key or, from a search that
+# highlights its match, inside it.
+COLOURS = re.compile(rb"(?:\x1b|\\x1b|\\u001b|\\033|\\e)(?:\[[0-9;:?]*[A-Za-z]|[()][A-Z0-9])", re.I)
+WRITTEN = re.compile(rb"\\(?:u00|x)([2-7][0-9A-Fa-f])")  # a plain character written as an escape
+ESCAPES = re.compile(rb"\\u[0-9A-Fa-f]{4}|\\x[0-9A-Fa-f]{2}")
+
+
+def readings(data):
+    """The ways one text can be read, each once: as it stands, then with its written-out characters
+    decoded and its colour codes blanked (a key can follow one) or dropped (a key can hold one)."""
+    decoded = WRITTEN.sub(lambda m: bytes([int(m[1], 16)]), data.replace(b"\\/", b"/"))
+    return dict.fromkeys((data, *(ESCAPES.sub(b" ", COLOURS.sub(gap, decoded)) for gap in (b" ", b""))))
 
 
 def key_in(data):
     """(the kind of key, its line) for the first key-shaped text in `data`, or None. The key itself
-    is never returned, so no message can print it. NUL bytes are dropped, so UTF-16 text is read too.
-    The text is read as it stands and again with ESCAPES blanked: a key may hold one or follow one."""
-    data = data.replace(b"\0", b"")
-    for text in (data, ESCAPES.sub(b" ", data)):
+    is never returned, so no message can print it. NUL bytes are dropped, so UTF-16 text is read too."""
+    for text in readings(data.replace(b"\0", b"")):
         for kind, shape in KEYS:
             m = shape.search(text)
             if m:
@@ -900,10 +908,19 @@ def check_evidence(brief, evidence, run_dir=None):
 
 
 def remove_tree(folder):
-    """Remove a copy of the evidence. A copy keeps a read-only folder's mode, and nothing can be
-    removed from one, so every folder is made writable first."""
-    for root, _, _ in os.walk(folder):  # top down: a folder is opened up before it is listed
-        os.chmod(root, 0o700)
+    """Remove a copy of the evidence, and never raise: what the copy was for matters more. A copy keeps
+    a read-only folder's mode and, on macOS, a locked file's flag, and neither can be removed until
+    that is undone."""
+    def unlock(path, is_folder):
+        for undo in (lambda: os.chflags(path, 0), lambda: is_folder and os.chmod(path, 0o700)):
+            try:
+                undo()
+            except (OSError, AttributeError):  # chflags is missing on Linux
+                pass
+    unlock(folder, True)
+    for root, folders, files in os.walk(folder):  # top down: a folder is unlocked before it is listed
+        for name in folders + files:
+            unlock(os.path.join(root, name), name in folders)
     shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -1518,6 +1535,7 @@ def main(argv=None):
         check_place(a.out)
         questions = load_questions(a.questions)
         check_contents(a.questions)
+        check_text("the questions file", json.dumps(questions, ensure_ascii=False))  # as the judges will read them
         preflight()
         a.out = a.out.resolve()
         check_text("--out", str(a.out))  # every prompt names it

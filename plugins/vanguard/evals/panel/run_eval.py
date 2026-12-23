@@ -52,13 +52,14 @@ def solo(run, questions):
         shutil.copytree(run / "stage" / "evidence", stage / "evidence")
         shutil.copy2(run / "stage" / "brief.md", stage / "brief.md")
         prompt = solo_prompt((stage / "brief.md").read_text(), questions, stage)
-        for _ in range(2):  # one retry, as a panel's Claude seat gets
+        for _ in range(2):  # one retry, for a failed session or an answer that can't be read
             res = vg.run_claude(vg.claude_cmd(None, stage, who=SOLO), prompt, cwd, run / "logs" / "solo.json")
-            if res["ok"]:
+            said = vg.parse_block(res.get("text"), questions)
+            if res["ok"] and not said["problems"]:
                 break
-    if not res["ok"]:
-        raise RuntimeError(f"the lone judge failed: {res['error']}")
-    return {"answers": vg.parse_block(res["text"], questions)["positions"] or {}, "wall_s": res["wall_s"],
+    if not res["ok"] or said["problems"]:  # never scored as a wrong answer: the case fails and can be rerun
+        raise RuntimeError(f"the lone judge failed: {res.get('error') or said['problems']}")
+    return {"answers": said["positions"], "wall_s": res["wall_s"],
             "cost_usd_list": res["session_cost_usd_list"], "text": res["text"]}
 
 
@@ -125,7 +126,8 @@ def run_case(case, out):
         "models": {s: v["seats"][s]["model"] for s in vg.SEATS} | {"solo": SOLO[0]},
         "panel": {"wall_s": v["totals"]["wall_s"], "cost_usd_list": v["totals"]["cost_usd_list_claude"]},
         "blind_round": {"wall_s": max(r["wall_s"] for s in vg.SEATS for r in first[s]),
-                        "cost_usd_list": round(sum(r["session_cost_usd_list"] or 0 for s in vg.SEATS for r in first[s]), 4)},
+                        "cost_usd_list": round(sum(r["session_cost_usd_list"] or 0
+                                                   for s in vg.SEATS for r in first[s]), 4)},
         "solo": alone, "checks": checks(run, key)}
     (out / case / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     return result

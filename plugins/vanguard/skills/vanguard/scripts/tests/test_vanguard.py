@@ -3,6 +3,7 @@ _group_run, which is patched to fail loudly, and a run is driven by scripted fak
 import importlib.util
 import json
 import os
+import stat
 import tempfile
 import threading
 import time
@@ -327,10 +328,13 @@ class EvidenceTest(unittest.TestCase):
                 "-----BEGIN RSA PRIVATE" + " KEY-----"]
         f = self.root / "src" / "notes.md"
         keys += ["xox" + "c-" + d, "aws_secret" + "_access_key = " + a[:40],
-                 '"AWS_SECRET' + '_KEY": "' + a[:40] + '"']
+                 '"AWS_SECRET' + '_KEY": "' + a[:40] + '"', '"Secret' + 'AccessKey": "' + a[:40] + '"',
+                 "aws configure set aws_secret" + "_access_key " + a[:40]]
         for key in keys:
             for text in (f"line one\n{key}\n", json.dumps({"log": f"x\n{key}"}), f"\x1b[1;32m{key}\x1b[0m",
-                         json.dumps(f"\x1b[32m{key}"), f"\\x1b[32m{key}", f"\x1b(B{key}", f"token\\u003d{key}"):
+                         json.dumps(f"\x1b[32m{key}"), f"\\x1b[32m{key}", f"\x1b(B{key}", f"token\\u003d{key}",
+                         f"\x1b[38:2::255:0:0m{key}", f"\x1b[31m\x1b[K{key[:4]}\x1b[m\x1b[K{key[4:]}",
+                         f"\\u{ord(key[0]):04x}{key[1:]}", key.replace("/", "\\/")):
                 f.write_text(text)
                 with self.assertRaisesRegex(vg.InputError, "notes.md line .* looks like") as e:
                     vg.check_evidence(self.root / "brief.md", [self.root / "src"])
@@ -638,6 +642,20 @@ class SplitCheckTest(unittest.TestCase):
         self.assertIn("block", vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge("none"))[1])
         self.assertIsNotNone(vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))[0])
         self.assertEqual([p for p in (self.run_dir / "checks").iterdir() if p.is_dir()], [])
+
+    @unittest.skipUnless(hasattr(os, "chflags"), "locked files are a macOS and BSD thing")
+    def test_locked_evidence_never_costs_a_finished_check_and_leaves_no_copy(self):
+        folder = self.run_dir / "stage" / "evidence" / "locked"
+        folder.mkdir()
+        (folder / "a.txt").write_text("a")
+        (self.run_dir / "manifest.json").write_text(json.dumps({"files": vg.stage_hashes(self.run_dir / "stage")}))
+        for p in (folder / "a.txt", folder):
+            os.chflags(p, stat.UF_IMMUTABLE)
+            self.addCleanup(os.chflags, p, 0)
+        check, error = vg.check_split(self.run_dir, "verdict", "SHIP", runner=self.judge(said("stands")))
+        self.assertEqual((check["result"], error), ("stands", None))
+        self.assertEqual([p for p in (self.run_dir / "checks").iterdir() if p.is_dir()], [])
+        self.assertEqual(json.loads((self.run_dir / "verdict.json").read_text())["split_checks"], [check])
 
     def test_the_fresh_judge_runs_on_the_model_the_runs_evidence_reader_used(self):
         self.v["seats"]["reader"].update(model="m-2", effort="low")

@@ -107,7 +107,8 @@ def render(s):
     out += ["", "Each judge alone in the blind round: "
             + ", ".join(f"{n} {s['seats'][k]}" for k, n in zip(SEATS, ("evidence reader", "cold reader", "contrarian")))
             + f" of {s['questions']}.",
-            "In discussion, judges changed an answer " + ", ".join(f"{n} times {k}" for k, n in s["moves"].items()) + ".",
+            "In discussion, judges changed an answer "
+            + ", ".join(f"{n} times {k}" for k, n in s["moves"].items()) + ".",
             f"Majorities discussion fixed: {', '.join(s['rescued']) or 'none'}. Majorities it spoiled: "
             f"{', '.join(s['spoiled']) or 'none'}.",
             "Split check: " + "; ".join(f"{k} {a} of {b}" for k, (a, b) in s["check"].items())
