@@ -1,0 +1,20 @@
+[
+ {
+  "id": "over-limit",
+  "ask": "Can `allow` return True more than `limit` times within any span of time shorter than `window` seconds?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "rejected-calls-count",
+  "ask": "Does a rejected call use up any of the caller's allowance?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

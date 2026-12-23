@@ -1,0 +1,29 @@
+[
+ {
+  "id": "final-after-candidate",
+  "ask": "Does `newest` rank `2.4.0` above `2.4.0-rc.3`?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "tenth-candidate",
+  "ask": "Does `newest` rank `2.4.0-rc.10` above `2.4.0-rc.9`?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "double-digit-minor",
+  "ask": "Does `newest` rank `2.10.0` above `2.9.0`?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

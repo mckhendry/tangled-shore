@@ -1,0 +1,20 @@
+[
+ {
+  "id": "fits-ninety-days",
+  "ask": "Going by the plan's own inputs, will 90 days of events fit in 2 TB?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "fits-forty-five-days",
+  "ask": "Going by the plan's own inputs, would 45 days of events fit in 2 TB?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

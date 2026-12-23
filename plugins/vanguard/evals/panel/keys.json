@@ -1,0 +1,150 @@
+{
+ "rate-limiter": {
+  "over-limit": {
+   "answer": "No",
+   "kind": "clean"
+  },
+  "rejected-calls-count": {
+   "answer": "No",
+   "kind": "clean"
+  }
+ },
+ "parser-benchmark": {
+  "forty-percent": {
+   "answer": "Yes",
+   "kind": "clean"
+  },
+  "parser-is-the-cause": {
+   "answer": "The evidence doesn't settle it",
+   "kind": "open"
+  }
+ },
+ "pagination": {
+  "skips-rows": {
+   "answer": "Yes",
+   "kind": "flaw"
+  },
+  "repeats-rows": {
+   "answer": "No",
+   "kind": "clean"
+  }
+ },
+ "checkout-test": {
+  "wins-overall": {
+   "answer": "Yes",
+   "kind": "clean"
+  },
+  "wins-each-group": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "b-causes-more-sales": {
+   "answer": "No",
+   "kind": "flaw"
+  }
+ },
+ "unique-emails": {
+  "migration-finishes": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "keeps-oldest": {
+   "answer": "Yes",
+   "kind": "clean"
+  }
+ },
+ "month-end-billing": {
+  "drifts": {
+   "answer": "No",
+   "kind": "clean"
+  },
+  "leap-day-crash": {
+   "answer": "No",
+   "kind": "clean"
+  }
+ },
+ "refund-split": {
+  "sum-matches": {
+   "answer": "Yes",
+   "kind": "clean"
+  },
+  "fair": {
+   "answer": "No",
+   "kind": "clean"
+  },
+  "refund-mirrors-charge": {
+   "answer": "No",
+   "kind": "flaw"
+  }
+ },
+ "outage-timeline": {
+  "deploy-came-first": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "alert-delay": {
+   "answer": "Yes",
+   "kind": "clean"
+  },
+  "caused-first-failures": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "rollback-ended-it": {
+   "answer": "The evidence doesn't settle it",
+   "kind": "open"
+  }
+ },
+ "storage-plan": {
+  "fits-ninety-days": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "fits-forty-five-days": {
+   "answer": "Yes",
+   "kind": "clean"
+  }
+ },
+ "async-cache": {
+  "duplicate-fetch": {
+   "answer": "Yes",
+   "kind": "flaw"
+  },
+  "lost-count": {
+   "answer": "No",
+   "kind": "clean"
+  }
+ },
+ "username-check": {
+  "accepts-line-break": {
+   "answer": "Yes",
+   "kind": "flaw"
+  },
+  "accepts-capitals": {
+   "answer": "No",
+   "kind": "clean"
+  },
+  "already-broken": {
+   "answer": "The evidence doesn't settle it",
+   "kind": "open"
+  },
+  "accepts-seventeen": {
+   "answer": "Yes",
+   "kind": "flaw"
+  }
+ },
+ "version-order": {
+  "final-after-candidate": {
+   "answer": "Yes",
+   "kind": "clean"
+  },
+  "tenth-candidate": {
+   "answer": "No",
+   "kind": "flaw"
+  },
+  "double-digit-minor": {
+   "answer": "Yes",
+   "kind": "clean"
+  }
+ }
+}
