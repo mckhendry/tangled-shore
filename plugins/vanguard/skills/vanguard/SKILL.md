@@ -1,6 +1,6 @@
 ---
 name: vanguard
-description: Use when the user asks to convene the Vanguard, a panel of three judges, on one high-stakes artifact — "/vanguard:vanguard", "convene the Vanguard", "send it to the Vanguard", "run the panel of judges", "panel review", "have the judges read this", "blind panel then talk". Three Claude judges (an evidence reader, a cold reader and a contrarian) read one brief and a frozen copy of the evidence blind, then answer each other by name for up to two more rounds, and a script returns a structured verdict. A fresh fourth judge then checks your call on a split. With --outside codex the contrarian runs on the codex CLI. When the work reaches a consequential choice between explicit options, suggest it once with its cost; don't run it unasked. NOT a code review of every change, and NOT a substitute for running tests.
+description: Use when the user asks to convene the Vanguard, a panel of three judges, on one high-stakes artifact — "/vanguard:vanguard", "convene the Vanguard", "send it to the Vanguard", "run the panel of judges", "panel review", "have the judges read this", "blind panel then talk". Three Claude judges (an evidence reader, a cold reader and a contrarian) read one brief and a frozen copy of the evidence blind, then answer each other by name for up to two more rounds, and a script returns a structured verdict. A fresh fourth judge then checks your call on a split. With --outside codex the contrarian runs on the codex CLI. Also use it unasked when the work reaches a design pick between options, a split between reviewers that a test can't settle, a recommendation going to the user for a decision, or a high-stakes artifact about to ship. If the user names it and you don't convene it, your reply says so, with the reason. NOT a code review of every change, and NOT a substitute for running tests.
 argument-hint: "<brief.md> <questions.json> <evidence paths...>"
 ---
 
@@ -10,9 +10,16 @@ Three judges read one artifact blind, then talk. Round 1 is blind: each judge fo
 
 ## When to use it
 
-- **Run it** when the user asks for it by name.
-- **Suggest it, once,** when the work reaches a consequential choice between explicit options, a disagreement a test can't settle, or a high-stakes artifact about to ship. Say what it costs (a run takes minutes, and the README's small example cost about $1.50 at list price with the default seats; bigger evidence and more rounds cost more) and let the user decide. Don't run it unasked: the run command sends the evidence to a model provider and isn't pre-approved.
-- A routine call, or one that's cheap to reverse, doesn't need it.
+Convene it without waiting to be asked when the work reaches one of four situations:
+
+- a design pick between options;
+- a split between reviewers that a test on real data can't settle;
+- a recommendation going to the user for a decision;
+- a high-stakes artifact about to ship.
+
+A call that is routine or cheap to reverse doesn't need it. Say in one line that you're convening it and what it costs: a run takes minutes, and the README's small example cost about $1.50 at list price with the default seats. The run command isn't pre-approved, so outside auto mode the user sees a permission prompt first. If the user or their instructions say to run it only when asked, do that. Never add `--outside codex` on your own: a second provider is the user's choice.
+
+**When the user names it and you don't convene it,** even if they hedged ("if needed", "maybe"), your reply says so in one line: "I didn't take this to the Vanguard, because <reason>." When they ask for it outright, convene it; only a hedge leaves the choice to you.
 
 ## Seats
 
