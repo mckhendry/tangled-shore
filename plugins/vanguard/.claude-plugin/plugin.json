@@ -1,0 +1,8 @@
+{
+  "name": "vanguard",
+  "version": "1.0.0",
+  "description": "A panel of three Claude judges (an evidence reader, a cold reader and a contrarian) that read one artifact blind, then answer each other by name for up to two more rounds, and return a structured verdict. The codex CLI can take the contrarian's seat.",
+  "author": {"name": "Kelly White"},
+  "repository": "https://github.com/mckhendry/tangled-shore",
+  "license": "MIT"
+}

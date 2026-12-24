@@ -1,0 +1,20 @@
+[
+ {
+  "id": "forty-percent",
+  "ask": "Do the measured times support \"takes 40% less time\", comparing the two medians?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "parser-is-the-cause",
+  "ask": "Is the new parser itself, rather than the order the two were run in, the reason the second set of times is lower?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

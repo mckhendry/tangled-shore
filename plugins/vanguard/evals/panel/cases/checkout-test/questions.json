@@ -1,0 +1,29 @@
+[
+ {
+  "id": "wins-overall",
+  "ask": "Taking all visitors together, did B have the higher conversion rate?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "wins-each-group",
+  "ask": "Did B have the higher conversion rate in both groups?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "b-causes-more-sales",
+  "ask": "Do these numbers support the summary's plan to move everyone to B?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

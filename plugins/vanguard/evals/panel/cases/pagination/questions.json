@@ -1,0 +1,20 @@
+[
+ {
+  "id": "skips-rows",
+  "ask": "Can a user who pages to the end miss an order?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "repeats-rows",
+  "ask": "Can a user see the same order twice?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

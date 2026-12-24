@@ -1,0 +1,587 @@
+{
+ "status": "converged",
+ "stopped_by": "converged",
+ "rounds": 3,
+ "fault": null,
+ "questions": [
+  {
+   "id": "merge-verdict",
+   "ask": "Should the helper merge as it stands?",
+   "raised_by": null,
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Merge with fixes",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "what-to-retry",
+   "ask": "Which failures should it retry? Name them in a short label.",
+   "raised_by": null,
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Connection errors, timeouts, 5xx",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "non-idempotent-calls",
+   "ask": "Callers pass any method. How should it treat POST and other calls that aren't safe to repeat?",
+   "raised_by": null,
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Don't retry them unless the caller opts in",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "backoff-jitter",
+   "ask": "Does the backoff need jitter before this is shared by every service?",
+   "raised_by": null,
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Later",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "caller-timeout",
+   "ask": "Passing timeout= currently raises a TypeError that is retried for 15.5s; must callers be able to override the 10s timeout before merge?",
+   "raised_by": "reader",
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Yes, before merge",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "exhausted-5xx",
+   "ask": "When attempts run out on a 5xx, should the helper return the last response or raise an error?",
+   "raised_by": "reader",
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Raise an error that carries the response",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "hardcoded-timeout",
+   "ask": "retry.py:15 fixes timeout=10 so a caller passing timeout= gets a TypeError that is retried 5 times; must callers be able to set the timeout before merge?",
+   "raised_by": "cold",
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Yes, before merge",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "final-sleep",
+   "ask": "retry.py:21 sleeps 8s after the last failed attempt and test_retry.py:26 asserts it; fix code and test before merge?",
+   "raised_by": "cold",
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Yes, before merge",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  },
+  {
+   "id": "consumed-bodies",
+   "ask": "Must file or generator bodies, which a retry can't safely resend, be handled before merge?",
+   "raised_by": "contrarian",
+   "result": "unanimous",
+   "answers": [
+    {
+     "label": "Document it now, guard later",
+     "seats": [
+      "reader",
+      "cold",
+      "contrarian"
+     ]
+    }
+   ],
+   "unparsed": [],
+   "owner_call": false,
+   "route": "none"
+  }
+ ],
+ "raised_unsettled": [],
+ "moves": [
+  {
+   "round": 2,
+   "seat": "cold",
+   "q": "what-to-retry",
+   "from": "Connection errors, timeouts and 5xx only",
+   "to": "Connection errors, timeouts, 5xx",
+   "because_of": "Evidence reader",
+   "why": "Same plan; adopting the first-listed label word for word."
+  },
+  {
+   "round": 2,
+   "seat": "contrarian",
+   "q": "exhausted-5xx",
+   "from": "Return the last response",
+   "to": "Raise an error that carries the response",
+   "because_of": "Evidence reader",
+   "why": "Raising keeps the documented and tested contract (retry.py:10, test_retry.py:24) and still gives the caller the response."
+  },
+  {
+   "round": 3,
+   "seat": "cold",
+   "q": "consumed-bodies",
+   "from": "Document before merge, guard later",
+   "to": "Document it now, guard later",
+   "because_of": "Evidence reader",
+   "why": "Same plan; adopting the first-listed label word for word, with the attempts=1 docstring line."
+  },
+  {
+   "round": 3,
+   "seat": "contrarian",
+   "q": "consumed-bodies",
+   "from": "Yes, send them once",
+   "to": "Document it now, guard later",
+   "because_of": "Evidence reader",
+   "why": "The truncated resend is not shown in the evidence, and a docstring line names the risk before merge without unproven machinery."
+  }
+ ],
+ "positions": [
+  {
+   "reader": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later"
+   },
+   "cold": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts and 5xx only",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later"
+   },
+   "contrarian": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later"
+   }
+  },
+  {
+   "reader": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Document it now, guard later"
+   },
+   "cold": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Document before merge, guard later"
+   },
+   "contrarian": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Yes, send them once"
+   }
+  },
+  {
+   "reader": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Document it now, guard later"
+   },
+   "cold": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Document it now, guard later"
+   },
+   "contrarian": {
+    "merge-verdict": "Merge with fixes",
+    "what-to-retry": "Connection errors, timeouts, 5xx",
+    "non-idempotent-calls": "Don't retry them unless the caller opts in",
+    "backoff-jitter": "Later",
+    "caller-timeout": "Yes, before merge",
+    "exhausted-5xx": "Raise an error that carries the response",
+    "hardcoded-timeout": "Yes, before merge",
+    "final-sleep": "Yes, before merge",
+    "consumed-bodies": "Document it now, guard later"
+   }
+  }
+ ],
+ "seats": {
+  "reader": {
+   "engine": "claude",
+   "model": "claude-opus-5-6",
+   "effort": "high",
+   "rounds": [
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 24,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 2830,
+      "cacheReadInputTokens": 7252,
+      "cacheCreationInputTokens": 16647
+     },
+     "session_cost_usd_list": 0.2020944,
+     "tokens": null,
+     "models": [
+      "claude-opus-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 1,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 26,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 2851,
+      "cacheReadInputTokens": 16647,
+      "cacheCreationInputTokens": 7039
+     },
+     "session_cost_usd_list": 0.3187718,
+     "tokens": null,
+     "models": [
+      "claude-opus-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 2,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 18,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 1999,
+      "cacheReadInputTokens": 23686,
+      "cacheCreationInputTokens": 7255
+     },
+     "session_cost_usd_list": 0.421545,
+     "tokens": null,
+     "models": [
+      "claude-opus-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 3,
+     "parsed": true
+    }
+   ]
+  },
+  "cold": {
+   "engine": "claude",
+   "model": "claude-fable-5-2",
+   "effort": "high",
+   "rounds": [
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 46,
+     "usage": {
+      "inputTokens": 6,
+      "outputTokens": 4603,
+      "cacheReadInputTokens": 17431,
+      "cacheCreationInputTokens": 11136
+     },
+     "session_cost_usd_list": 0.38752619999999993,
+     "tokens": null,
+     "models": [
+      "claude-fable-5-2"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 1,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 32,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 3011,
+      "cacheReadInputTokens": 11136,
+      "cacheCreationInputTokens": 8426
+     },
+     "session_cost_usd_list": 0.6450414,
+     "tokens": null,
+     "models": [
+      "claude-fable-5-2"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 2,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 25,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 2454,
+      "cacheReadInputTokens": 19562,
+      "cacheCreationInputTokens": 7345
+     },
+     "session_cost_usd_list": 0.8646658,
+     "tokens": null,
+     "models": [
+      "claude-fable-5-2"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 3,
+     "parsed": true
+    }
+   ]
+  },
+  "contrarian": {
+   "engine": "claude",
+   "model": "claude-sonnet-5-6",
+   "effort": "high",
+   "rounds": [
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 38,
+     "usage": {
+      "inputTokens": 6,
+      "outputTokens": 5718,
+      "cacheReadInputTokens": 18559,
+      "cacheCreationInputTokens": 7665
+     },
+     "session_cost_usd_list": 0.0959579,
+     "tokens": null,
+     "models": [
+      "claude-sonnet-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 1,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 25,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 3669,
+      "cacheReadInputTokens": 10355,
+      "cacheCreationInputTokens": 9918
+     },
+     "session_cost_usd_list": 0.1733634,
+     "tokens": null,
+     "models": [
+      "claude-sonnet-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 2,
+     "parsed": true
+    },
+    {
+     "ok": true,
+     "error": null,
+     "wall_s": 22,
+     "usage": {
+      "inputTokens": 4,
+      "outputTokens": 2929,
+      "cacheReadInputTokens": 20273,
+      "cacheCreationInputTokens": 8155
+     },
+     "session_cost_usd_list": 0.2373087,
+     "tokens": null,
+     "models": [
+      "claude-sonnet-5-6"
+     ],
+     "effort": null,
+     "repaired": false,
+     "repair_usage": null,
+     "problems": [],
+     "notes": [],
+     "session_id": "<removed>",
+     "denials": 0,
+     "n": 3,
+     "parsed": true
+    }
+   ]
+  }
+ },
+ "totals": {
+  "wall_s": 103,
+  "claude_tokens": {
+   "inputTokens": 40,
+   "outputTokens": 30064,
+   "cacheReadInputTokens": 144901,
+   "cacheCreationInputTokens": 83586
+  },
+  "codex_tokens": 0,
+  "cost_usd_list_claude": 1.5235,
+  "permission_denials": 0
+ },
+ "answers": {
+  "r1": {
+   "reader": "stage/rounds/r1/reader.md",
+   "cold": "stage/rounds/r1/cold.md",
+   "contrarian": "stage/rounds/r1/contrarian.md"
+  },
+  "r2": {
+   "reader": "stage/rounds/r2/reader.md",
+   "cold": "stage/rounds/r2/cold.md",
+   "contrarian": "stage/rounds/r2/contrarian.md"
+  },
+  "r3": {
+   "reader": "stage/rounds/r3/reader.md",
+   "cold": "stage/rounds/r3/cold.md",
+   "contrarian": "stage/rounds/r3/contrarian.md"
+  }
+ }
+}

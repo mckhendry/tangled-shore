@@ -1,14 +1,15 @@
 # tangled-shore
 
-A Claude Code plugin marketplace for keeping up with AI technology and news. Its first plugin, Spider, posts a
-digest of what changed in AI to a Slack channel twice a day: new models, dev-tool releases, breakout papers, big
-business moves and new videos from the creators you follow, each with a checked link.
+A Claude Code plugin marketplace. Its first plugin, Spider, posts a digest of what changed in AI to a Slack
+channel twice a day: new models, dev-tool releases, breakout papers, big business moves and new videos from the
+creators you follow, each with a checked link. The other plugins have their own sections below.
 
 ## Install
 
 ```
 /plugin marketplace add mckhendry/tangled-shore
 /plugin install spider@tangled-shore
+/plugin install vanguard@tangled-shore
 ```
 
 Spider is a scheduled job, not a skill, so installing the plugin only fetches its files. Its setup (a Slack app,
@@ -28,12 +29,20 @@ The rubric: models and labs first, then dev tools, breakout papers, big business
 Popularity is evidence, not importance, and announced is not shipped. The full rubric and the main limits are in
 the plugin's README.
 
-## What's rough
+## What's rough in Spider
 
 - macOS only: it runs under launchd and reads its token from the Keychain.
 - Slack only: there's no other place to post yet.
 - The judge (one Sonnet 5.5 session) needs a one-time login for its own blank Claude profile
   (`~/.claude-clean`), covered in setup.
+
+## Vanguard
+
+Ask Claude to "convene the Vanguard" on one decision that matters, and three Claude judges read the same brief and
+evidence blind, then answer each other by name and return a verdict: where they agreed, where they split, who moved
+and why. If a split stands, a fresh judge checks the call you make on it. Claude also starts it on its own for
+high-stakes work, unless you tell it not to. It needs Python 3.9 or later. See
+[`plugins/vanguard/README.md`](plugins/vanguard/README.md).
 
 ## Forks and clones
 
@@ -44,7 +53,8 @@ are off, and the only contributor is the owner.
 
 The names come from Destiny. The Tangled Shore is a lawless reef where the Spider, a Fallen crime lord, runs a
 network of informants and trades in what they bring him. An agent that goes out every morning and afternoon to
-gather what happened, then reports back, seemed to belong there.
+gather what happened, then reports back, seemed to belong there. The Vanguard is Destiny's council of three,
+who weigh in before anyone moves; here, three judges read before they rule.
 
 ## License
 
