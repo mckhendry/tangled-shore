@@ -1,20 +1,27 @@
 # tangled-shore
 
-A Claude Code plugin marketplace for keeping up with AI technology and news. Its first plugin, Spider, posts a
-digest of what changed in AI to a Slack channel twice a day: new models, dev-tool releases, breakout papers, big
-business moves and new videos from the creators you follow, each with a checked link.
+A Claude Code plugin marketplace. Its first plugin, Spider, posts a digest of what changed in AI to a Slack
+channel twice a day: new models, dev-tool releases, breakout papers, big business moves and new videos from the
+creators you follow, each with a checked link. The other plugins have their own sections below.
 
 ## Install
 
 ```
 /plugin marketplace add mckhendry/tangled-shore
+/plugin install brand@tangled-shore
 /plugin install spider@tangled-shore
 ```
 
 Spider is a scheduled job, not a skill, so installing the plugin only fetches its files. Its setup (a Slack app,
 a Keychain item, one login and a settings file) is in [`plugins/spider/README.md`](plugins/spider/README.md).
 
-## What a run does
+## brand
+
+Give it a company's website and it makes a folder with the logos, colors, fonts, photos, voice and facts, each with
+where it came from, so any AI can make things that look and sound like that company. Nothing to set up beyond
+Python 3.9. See [`plugins/brand/README.md`](plugins/brand/README.md).
+
+## What a Spider run does
 
 At each slot, Spider:
 
@@ -28,7 +35,7 @@ The rubric: models and labs first, then dev tools, breakout papers, big business
 Popularity is evidence, not importance, and announced is not shipped. The full rubric and the main limits are in
 the plugin's README.
 
-## What's rough
+## What's rough in Spider
 
 - macOS only: it runs under launchd and reads its token from the Keychain.
 - Slack only: there's no other place to post yet.

@@ -1,0 +1,8 @@
+{
+  "name": "brand",
+  "version": "0.2.1",
+  "description": "Brand tools. brand-folder: turn a company's public website, or a folder of its HTML, CSS and images, into a brand folder any AI can use: logos, colors, fonts, photos, voice, sourced facts and one page that shows the look and the voice. It also adds an owner's existing files to that folder.",
+  "author": {"name": "Kelly White"},
+  "repository": "https://github.com/mckhendry/tangled-shore",
+  "license": "MIT"
+}
