@@ -55,7 +55,7 @@ class Outside(HTMLParser):
             except (binascii.Error, ValueError):
                 data = b"<script"  # not the form build_page.py writes, so not trusted
             if brandlib.svg_is_unsafe(data):
-                self.found.append("%s embeds an SVG that holds script or reaches outside itself" % what)
+                self.found.append("%s embeds an SVG that holds script, reaches outside itself or can't be read" % what)
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "iframe", "frame", "object", "embed", "base"):
@@ -202,7 +202,7 @@ def check(folder):
             if name.lower().endswith(".svg"):
                 with open(os.path.join(folder, name), "rb") as f:
                     if brandlib.svg_is_unsafe(f.read()):
-                        bad.append((name, "holds script or reaches outside itself; use another format of it, or ask the owner for a clean one"))
+                        bad.append((name, "holds script, reaches outside itself or can't be read; use another format of it, or ask the owner for a clean one"))
         for name in sorted(listed - held):
             bad.append(("brand/tokens.json", "lists the picture %s, which isn't there" % name))
         for name in sorted(held - listed):

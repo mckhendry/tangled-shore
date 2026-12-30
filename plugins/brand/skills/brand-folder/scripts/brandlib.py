@@ -1,8 +1,8 @@
 """What the three brand-folder scripts share: the folder's tree, the statuses and the SVG test."""
-import html
 import json
 import os
 import re
+from xml.etree import ElementTree
 
 TEMPLATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates")
 
@@ -72,27 +72,37 @@ def unescape(name):
     return re.sub(r"\\(?:([0-9a-fA-F]{1,6})\s?|(.))", one, name)
 
 
-_ACTIVE = re.compile(
-    r"<\s*(?:[\w.-]+:)?(?:script|foreignObject|iframe|object|embed|handler|set|animate\w*)\b"
-    r"|[\s\"'/]on[a-z]+\s*=|javascript:|<!ENTITY|<\?xml-stylesheet|@import|image-set\(|[\s\"'/:]srcset\s*=", re.I)
-_HREF = re.compile(r"(?:href|src)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
-_URL = re.compile(r"url\(\s*[\"']?\s*([^\"')]*)", re.I)
-_QUOTE = re.compile(r"(<!\[CDATA\[(?:.*?\]\]>|.*))|&(?:quot|apos|#0*3[49]|#x0*2[27]);", re.I | re.S)  # in CDATA, &quot; isn't a quote
+_DECLARED = re.compile(r"<!(?:ENTITY|ATTLIST)|<\?xml-stylesheet", re.I)
+_ACTIVE = re.compile(r"(?:script|foreignobject|iframe|object|embed|handler|set|animate\w*)\Z")
+_CSS = re.compile(r"@import|image-set\(", re.I)
+_URL = re.compile(r"url\((?=\s*[\"']?\s*([^\"')]{0,30}))", re.I)  # the start of each address, one inside another too
 _HARMLESS = re.compile(r"#|data:image/(?:png|jpe?g|gif|webp);|\Z", re.I)
 
 
 def svg_is_unsafe(data):
     """True when an SVG holds script, animation or anything that reaches outside itself, or can't be read."""
     try:
-        raw = data.decode("utf-8-sig")
-    except UnicodeDecodeError:
+        text = data.decode("utf-8-sig")
+        if _DECLARED.search(text):
+            return True
+        drawing = ElementTree.fromstring(text)
+    except (UnicodeDecodeError, ElementTree.ParseError):
         return True
-    plain = html.unescape(raw)
-    raw = _QUOTE.sub(lambda m: m.group(1) or '"', raw)
-    for text in (raw, plain, unescape(plain)):  # CSS can spell url( with escapes
-        if "\0" in text or _ACTIVE.search(text):
+    for element in drawing.iter():
+        space, _, name = element.tag.lower().rpartition("}")
+        if space == "{http://www.w3.org/1999/xhtml" or _ACTIVE.match(name):
             return True
-        links = [m.strip("\"'").strip() for m in _HREF.findall(text)] + _URL.findall(text)
-        if any(not _HARMLESS.match(link) for link in links):
-            return True
+        styles = list(element.attrib.values())
+        if name == "style":
+            styles.append((element.text or "") + "".join(child.tail or "" for child in element))
+        for attribute, value in element.attrib.items():
+            if attribute == "{http://www.w3.org/XML/1998/namespace}base":
+                attribute = "href"  # it changes where every other address points
+            attribute = attribute.lower().rpartition("}")[2]
+            if attribute.startswith("on") or attribute in ("href", "src", "srcset") and not _HARMLESS.match(value.strip()):
+                return True
+        for css in styles:
+            for spelled in (css, unescape(css)):  # CSS can spell url( with escapes
+                if _CSS.search(spelled) or not all(_HARMLESS.match(link) for link in _URL.findall(spelled)):
+                    return True
     return False

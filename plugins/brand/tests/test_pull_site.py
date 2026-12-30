@@ -83,6 +83,15 @@ class WhatItFindsTest(Case):
                 self.assertEqual(use.get("{http://www.w3.org/1999/xlink}href"), "#a", name)
                 self.assertFalse(saved[0]["unsafe_svg"], name)
 
+    def test_a_drawing_only_a_page_can_read_is_listed_and_not_saved(self):
+        good = '<svg class="logo"><path d="M0 0h9v9z"/></svg>'
+        page = "<title>Juniper Kettle</title><p>Tea.</p><svg class=logo><path d='M0 0h9v9z'/></svg>" + good
+        with Site({"/": ("text/html", page)}) as site, tempfile.TemporaryDirectory() as tmp:
+            folder, inv = pull_site.pull(site.url, os.path.join(tmp, "out"), allow_loopback=True, say=lambda s: None)
+            saved = [brandlib.read(folder, i["file"]) for i in inv["images"] if i["where"] == "inline"]
+        self.assertEqual(saved, [good.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')])
+        self.assertEqual([x["kind"] for x in inv["skipped"] if "file of its own" in x["why"]], ["a drawing in the page"])
+
     def test_colors_in_linked_styles_are_counted_with_where_they_were_seen(self):
         green = self.one("colors", "value", "#2f5d50")
         # In the stylesheet: the variable, h1 and .hero. In the page's style block: .hero again.

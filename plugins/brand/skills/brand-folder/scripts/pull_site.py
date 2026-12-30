@@ -33,6 +33,7 @@ import zlib
 from collections import Counter, deque
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit, urlunsplit
+from xml.etree import ElementTree
 
 import brandlib
 
@@ -1044,6 +1045,11 @@ class Pull:
             if used and not re.search(r"\s%s\s*=" % name, tag):  # HTML doesn't ask for these, a file of its own does
                 svg = svg[:4] + ' %s="%s"' % (name, address) + svg[4:]
         data = svg.encode("utf-8")
+        try:
+            ElementTree.fromstring(data)
+        except ElementTree.ParseError:  # HTML forgives a missing quote or end tag, a file of its own doesn't
+            self.skip(where, "a drawing in the page", "its code works in the page but not as a file of its own")
+            return
         digest = hashlib.sha256(data).hexdigest()
         if digest in [i.get("sha256") for i in self.images] or len(self.images) >= 10:
             return
