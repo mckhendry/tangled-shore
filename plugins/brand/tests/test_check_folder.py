@@ -322,7 +322,7 @@ class SvgTest(unittest.TestCase):
     WHOLE = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:b="urn:b">%s</svg>'
 
     def test_unsafe(self):
-        for inside in ("<script/>", "<s:script/>", '<a onload="x"/>', "<g\nonclick='x'/>", '<a href="javascript:x"/>', '<a href="&#106;avascript:x"/>',
+        for inside in ("<script/>", "<s:script/>", '<a onload="x"/>', "<g\nonclick='x'/>", '<use href="javascript:x"/>', '<use href="&#106;avascript:x"/>',
                        '<image href="https://a.example/x.png"/>', '<use xlink:href="other.svg#a"/>', "<foreignObject/>", "<style>@import 'x'</style>", "<style>@\\69mport 'x'</style>", "<style>p{fill:u\\72l(https://a.example/x)}</style>",
                        '<rect fill="url(https://a.example/x)"/>', '<set attributeName="href"/>', '<image href="data:text/html,x"/>',
                        '<style>svg{background:image-set("https://a.example/x.png" 1x)}</style>', '<h:img xmlns:h="http://www.w3.org/1999/xhtml" srcset="https://a.example/x.png 1x"/>',
@@ -331,7 +331,7 @@ class SvgTest(unittest.TestCase):
                        "<style>/* url(# */ svg{background:url(https://a.example/x.png)}</style>", '<h:video xmlns:h="http://www.w3.org/1999/xhtml" poster="https://a.example/x.png"/>',
                        '<g xml:base="https://a.example/"/>', "<path>",
                        "<style>svg{background:u\\72&#13;&#10;l(https://a.example/x.png)}</style>", '<g style="background:u\\72&#13;&#10;l(https://a.example/x.png)"/>',
-                       "<style>svg{background:image('https://a.example/x.png')}</style>", "<style>@font-face{}</style>", "<style><g/></style>", "<discard/>", '<image href="&#160;#a"/>', '<g xmlns:c="%s"/>' % ("u" * 201),
+                       "<style>svg{background:image('https://a.example/x.png')}</style>", "<style>@font-face{}</style>", "<style><g/></style>", "<discard/>", '<g cursor="url(https://a.example/x)"/>', '<a href="#a"/>', '<g ping="/x"/>', '<g later="1"/>', '<image href="&#160;#a"/>', '<g xmlns:c="%s"/>' % ("u" * 201),
                        '<rect fill="url(data:image/svg+xml,x)"/>'):
             self.assertTrue(brandlib.svg_is_unsafe((self.WHOLE % inside).encode()), inside)
         self.assertTrue(brandlib.svg_is_unsafe(b'<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'))
@@ -346,8 +346,8 @@ class SvgTest(unittest.TestCase):
     def test_safe(self):
         self.assertFalse(brandlib.svg_is_unsafe(b'<?xml version="1.0" encoding="iso-8859-1"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg/>'))
         for inside in ('<path d="M0 0"/>', '<use href="#a"/>', '<rect fill="url(#a)"/>', "<title>Reset on Monday</title>", '<image href="data:image/png;base64,AA"/>',
-                       '<path style="fill: url(&quot;#a&quot;)"/>', '<g data-srcset=""/>', '<g b:base="navy"/>', '<b:view b:zoom="fit(all)"/>', '<g style="filter:brightness(0) invert(1)"/>',
-                       '<flowRoot><flowRegion><rect/></flowRegion><flowPara>Tea</flowPara></flowRoot>', '<a href="#a"><g aria-label="Tea(UK)"/></a>',
+                       '<path style="fill: url(&quot;#a&quot;)"/>', '<g data-srcset=""/>', '<g b:base="navy"/>', '<b:view b:zoom="fit(all)" showgrid="false"/>', '<g style="filter:brightness(0) invert(1)"/>',
+                       '<flowRoot><flowRegion><rect/></flowRegion><flowPara>Tea</flowPara></flowRoot>', '<g cursor="pointer" id="Logo-(white)" class="a(b)" aria-label="Tea(UK)" data-from="https://a.example"/>',
                        '<linearGradient id="a" gradientTransform="rotate(45)"><stop style="stop-color:rgb(1,2,3)"/></linearGradient>',
                        "<style>@media (prefers-color-scheme:dark){path:not(.a){fill:#fff}} .b{clip-path:url( '#a' )}</style>", "<title>How srcset= and url(https://a.example) work</title>", "<path style='fill: url(&#39;#a&#39;)'/>", '<title><![CDATA[Logo]]></title><path fill="url(&quot;#a&quot;)"/>'):
             self.assertFalse(brandlib.svg_is_unsafe((self.WHOLE % inside).encode()), inside)

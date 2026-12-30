@@ -74,9 +74,26 @@ def unescape(name):
 
 # All that an SVG may hold and be called safe. A list of what is dangerous always misses a spelling; this one can only be too strict.
 _PLAIN = re.compile(
-    r"(?:svg|g|a|defs|symbol|use|switch|title|desc|metadata|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath"
+    r"(?:svg|g|defs|symbol|use|switch|title|desc|metadata|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath"
     r"|image|clipPath|mask|marker|pattern|linearGradient|radialGradient|stop|filter|fe[A-Z][A-Za-z]+"
     r"|flowRoot|flowRegion|flowPara|flowSpan)\Z")
+_NAMES = frozenset("""
+    alignment-baseline alt amplitude azimuth background base-profile baseprofile basefrequency baseline-shift bias block-progression
+    border clip clip-path clip-rule clippathunits color color-interpolation color-interpolation-filters color-rendering cursor cx cy d
+    diffuseconstant direction display divisor dominant-baseline dx dy edgemode elevation enable-background exponent fill
+    fill-opacity fill-rule filter filterunits flood-color flood-opacity focusable font-family font-feature-settings font-kerning
+    font-size font-size-adjust font-stretch font-style font-variant font-variant-ligatures font-weight fr fx fy gradienttransform
+    gradientunits height image-rendering in in2 intercept isolation itemprop k1 k2 k3 k4 kernelmatrix kernelunitlength kerning lang
+    lengthadjust letter-spacing lighting-color limitingconeangle line-height marker marker-end marker-mid marker-start
+    markerheight markerunits markerwidth mask mask-type maskcontentunits maskunits media method mix-blend-mode mode numoctaves
+    offset opacity operator order orient origin overflow overflow-x overflow-y paint-order pathlength patterncontentunits
+    patterntransform patternunits pointer-events points pointsatx pointsaty pointsatz preservealpha preserveaspectratio
+    primitiveunits r radius refx refy result role rotate rx ry scale seed shape-padding shape-rendering slope spacing
+    specularconstant specularexponent spreadmethod startoffset stddeviation stitchtiles stop-color stop-opacity stroke
+    stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit stroke-opacity stroke-width style
+    surfacescale systemlanguage tabindex tablevalues targetx targety text-align text-anchor text-decoration text-orientation
+    text-rendering textlength title transform transform-origin type unicode-bidi values vector-effect version viewbox visibility
+    white-space width word-spacing writing-mode x x1 x2 xchannelselector y y1 y2 ychannelselector z zoomandpan""".split())
 _DECLARED = re.compile(r"(?i:<!(?:ENTITY|ATTLIST)|<\?xml-)|&(?!#|(?:amp|lt|gt|quot|apos);)")  # a browser may know names the parser drops
 _CODING = re.compile(r"<\?xml[^>]*?\sencoding\s*=\s*[\"']([^\"']*)")
 _LOCAL = r"#|data:image/(?:png|jpe?g|gif|webp);"
@@ -112,16 +129,20 @@ def svg_is_unsafe(data):
         space, _, name = element.tag.rpartition("}")
         if space in ("{http://www.w3.org/1999/xhtml", "{http://www.w3.org/1998/Math/MathML"):
             return True  # any other namespace is an editor's own notes, which a browser passes over
-        if space in ("", "{http://www.w3.org/2000/svg") and not _PLAIN.match(name):
+        drawn = space in ("", "{http://www.w3.org/2000/svg")
+        if drawn and not _PLAIN.match(name):
             return True
         styles = []
         for attribute, value in element.attrib.items():
             space, _, attribute = attribute.lower().rpartition("}")
-            if attribute.startswith("on") or (space, attribute) == ("{http://www.w3.org/xml/1998/namespace", "base"):
+            if (space, attribute) == ("{http://www.w3.org/xml/1998/namespace", "base"):
                 return True
-            if attribute in ("href", "src", "srcset") and not _LINK.match(value):
-                return True
-            if not space and not attribute.startswith(("aria-", "data-")):
+            if attribute in ("href", "src", "srcset"):
+                if not _LINK.match(value):
+                    return True
+            elif not space and attribute not in ("id", "class") and not attribute.startswith(("aria-", "data-")):
+                if attribute not in _NAMES and (drawn or attribute.startswith("on")):
+                    return True
                 styles.append(value)
         if name == "style":
             if len(element) or re.search(r"@(?!media\b)", element.text or "", re.I):
