@@ -18,6 +18,7 @@ import threading
 import time
 import unittest
 from unittest import mock
+from xml.etree import ElementTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from made_up_site import ABOUT, FILES, Site, png  # noqa: E402  (it puts the scripts on the path)
@@ -69,6 +70,18 @@ class WhatItFindsTest(Case):
         self.assertEqual(home["site_name"], "Juniper Kettle")
         self.assertIn("a shed behind the shop", brandlib.read(self.folder, home["text_file"]))
         self.assertNotIn("stock-amber", brandlib.read(self.folder, home["text_file"]))
+
+    def test_a_drawing_in_the_page_is_saved_as_a_file_that_opens(self):
+        drawing = '<svg class="logo"%s><path id="a" d="M0 0h9v9z"/><use xlink:href="#a"/></svg>'
+        for name, declared in (("missing", ""), ("named", ' aria-label="Logo xmlns = a, xmlns:xlink = c > b"'), ("there", ' xmlns:xlink = "http://www.w3.org/1999/xlink"')):
+            page = "<title>Juniper Kettle</title><p>Tea.</p>" + drawing % declared
+            with Site({"/": ("text/html", page)}) as site, tempfile.TemporaryDirectory() as tmp:
+                folder, inv = pull_site.pull(site.url, os.path.join(tmp, name), allow_loopback=True, say=lambda s: None)
+                saved = [i for i in inv["images"] if i["where"] == "inline"]
+                self.assertEqual(len(saved), 1, name)
+                use = ElementTree.fromstring(brandlib.read(folder, saved[0]["file"])).find("{http://www.w3.org/2000/svg}use")
+                self.assertEqual(use.get("{http://www.w3.org/1999/xlink}href"), "#a", name)
+                self.assertFalse(saved[0]["unsafe_svg"], name)
 
     def test_colors_in_linked_styles_are_counted_with_where_they_were_seen(self):
         green = self.one("colors", "value", "#2f5d50")

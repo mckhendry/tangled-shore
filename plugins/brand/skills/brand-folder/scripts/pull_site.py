@@ -1039,15 +1039,17 @@ class Pull:
             del links[link]
 
     def save_inline_svg(self, svg, where):
-        if "xmlns=" not in svg[:svg.index(">")]:
-            svg = svg[:4] + ' xmlns="http://www.w3.org/2000/svg"' + svg[4:]
+        tag = re.sub(r"\"[^\"]*\"|'[^']*'", '""', svg).split(">", 1)[0]  # the names it declares, without their values
+        for name, address, used in (("xmlns", "http://www.w3.org/2000/svg", True), ("xmlns:xlink", "http://www.w3.org/1999/xlink", "xlink:" in svg)):
+            if used and not re.search(r"\s%s\s*=" % name, tag):  # HTML doesn't ask for these, a file of its own does
+                svg = svg[:4] + ' %s="%s"' % (name, address) + svg[4:]
         data = svg.encode("utf-8")
         digest = hashlib.sha256(data).hexdigest()
         if digest in [i.get("sha256") for i in self.images] or len(self.images) >= 10:
             return
         self.images.append({
             "url": where, "file": self.save("images", "/inline-logo.svg", data, ".svg"), "alt": "", "role": "logo",
-            "why": "a drawing written into the page, near the word logo; only its xmlns was added if missing",
+            "why": "a drawing written into the page, near the word logo; only its xmlns and xmlns:xlink were added if missing",
             "where": "inline", "seen_on": where, "bytes": len(data), "sha256": digest, "unsafe_svg": brandlib.svg_is_unsafe(data)})
 
     def asset(self, url, kind):

@@ -74,9 +74,10 @@ def unescape(name):
 
 _ACTIVE = re.compile(
     r"<\s*(?:[\w.-]+:)?(?:script|foreignObject|iframe|object|embed|handler|set|animate\w*)\b"
-    r"|[\s\"'/]on[a-z]+\s*=|javascript:|<!ENTITY|<\?xml-stylesheet|@import", re.I)
+    r"|[\s\"'/]on[a-z]+\s*=|javascript:|<!ENTITY|<\?xml-stylesheet|@import|image-set\(|[\s\"'/:]srcset\s*=", re.I)
 _HREF = re.compile(r"(?:href|src)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
 _URL = re.compile(r"url\(\s*[\"']?\s*([^\"')]*)", re.I)
+_QUOTE = re.compile(r"(<!\[CDATA\[(?:.*?\]\]>|.*))|&(?:quot|apos|#0*3[49]|#x0*2[27]);", re.I | re.S)  # in CDATA, &quot; isn't a quote
 _HARMLESS = re.compile(r"#|data:image/(?:png|jpe?g|gif|webp);|\Z", re.I)
 
 
@@ -87,6 +88,7 @@ def svg_is_unsafe(data):
     except UnicodeDecodeError:
         return True
     plain = html.unescape(raw)
+    raw = _QUOTE.sub(lambda m: m.group(1) or '"', raw)
     for text in (raw, plain, unescape(plain)):  # CSS can spell url( with escapes
         if "\0" in text or _ACTIVE.search(text):
             return True

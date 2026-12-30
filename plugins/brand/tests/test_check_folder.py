@@ -322,13 +322,16 @@ class SvgTest(unittest.TestCase):
     def test_unsafe(self):
         for inside in ("<script/>", "<s:script/>", '<a onload="x"/>', "<g\nonclick='x'/>", '<a href="javascript:x"/>', '<a href="&#106;avascript:x"/>',
                        '<image href="https://a.example/x.png"/>', '<use xlink:href="other.svg#a"/>', "<foreignObject/>", "<style>@import 'x'</style>", "<style>@\\69mport 'x'</style>", "<style>p{fill:u\\72l(https://a.example/x)}</style>",
-                       '<rect fill="url(https://a.example/x)"/>', '<set attributeName="href"/>', '<image href="data:text/html,x"/>'):
+                       '<rect fill="url(https://a.example/x)"/>', '<set attributeName="href"/>', '<image href="data:text/html,x"/>',
+                       '<style>svg{background:image-set("https://a.example/x.png" 1x)}</style>', '<h:img xmlns:h="http://www.w3.org/1999/xhtml" srcset="https://a.example/x.png 1x"/>',
+                       '<path style="fill: url(&quot;https://a.example/x&quot;)"/>', "<style><![CDATA[path{fill:url(&quot;#a&quot;)}]]></style>"):
             self.assertTrue(brandlib.svg_is_unsafe(("<svg>%s</svg>" % inside).encode()), inside)
         self.assertTrue(brandlib.svg_is_unsafe(b'<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'))
         self.assertTrue(brandlib.svg_is_unsafe("<svg><script/></svg>".encode("utf-16")))
 
     def test_safe(self):
-        for inside in ('<path d="M0 0"/>', '<use href="#a"/>', '<rect fill="url(#a)"/>', "<title>Reset on Monday</title>", '<image href="data:image/png;base64,AA"/>'):
+        for inside in ('<path d="M0 0"/>', '<use href="#a"/>', '<rect fill="url(#a)"/>', "<title>Reset on Monday</title>", '<image href="data:image/png;base64,AA"/>',
+                       '<path style="fill: url(&quot;#a&quot;)"/>', '<g data-srcset=""/>', "<path style='fill: url(&#39;#a&#39;)'/>", '<title><![CDATA[Logo]]></title><path fill="url(&quot;#a&quot;)"/>'):
             self.assertFalse(brandlib.svg_is_unsafe(("<svg>%s</svg>" % inside).encode()), inside)
 
 
