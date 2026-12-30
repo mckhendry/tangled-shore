@@ -212,7 +212,7 @@ class CheckTest(FinishedFolder):
             with self.subTest(add):
                 kept = brandlib.read(self.folder, "brand-page.html")
                 self.change("brand-page.html", "</body>", add + "</body>")
-                self.fails("brand-page.html", "loads|holds|runs script|sends the reader|with @import")
+                self.fails("brand-page.html", "loads|holds|embeds|runs script|sends the reader|with @import")
                 brandlib.write(kept, self.folder, "brand-page.html")
         self.change("brand-page.html", "</body>", '<a href="https://a.example">a link is not a load</a></body>')
         self.assertEqual(check_folder.Outside(brandlib.read(self.folder, "brand-page.html")).found, [])
@@ -275,10 +275,10 @@ class PageTest(FinishedFolder):
     def test_an_svg_with_script_is_named_and_not_shown(self):
         with open(os.path.join(self.folder, "brand/logos/mark.svg"), "wb") as f:
             f.write(BAD_SVG)
-        self.fails("brand/logos/mark.svg", "holds script")
+        self.fails("brand/logos/mark.svg", "can't be cleared as a plain drawing")
         self.assertEqual(len(build_page.build(self.folder)), 1)
         self.assertNotIn(base64.b64encode(BAD_SVG).decode(), self.page())
-        self.assertIn("not shown: this SVG holds script", self.page())
+        self.assertIn("not shown: this SVG can&#x27;t be cleared as a plain drawing", self.page())
 
     def test_fonts_go_by_their_names_then_by_place(self):
         def font(name):
@@ -329,15 +329,27 @@ class SvgTest(unittest.TestCase):
                        '<path style="fill: url(&quot;https://a.example/x&quot;)"/>', "<style><![CDATA[path{fill:url(&quot;#a&quot;)}]]></style>",
                        """<title>href="#</title><image href='https://a.example/x.png'/><desc>"</desc>""", "<title>url(#</title><style>svg{background:url(https://a.example/x.png)}</style>",
                        "<style>/* url(# */ svg{background:url(https://a.example/x.png)}</style>", '<h:video xmlns:h="http://www.w3.org/1999/xhtml" poster="https://a.example/x.png"/>',
-                       '<g xml:base="https://a.example/"/>', "<path>"):
+                       '<g xml:base="https://a.example/"/>', "<path>",
+                       "<style>svg{background:u\\72&#13;&#10;l(https://a.example/x.png)}</style>", '<g style="background:u\\72&#13;&#10;l(https://a.example/x.png)"/>',
+                       "<style>svg{background:image('https://a.example/x.png')}</style>", "<style>@font-face{}</style>", "<style><g/></style>", "<discard/>", '<image href="&#160;#a"/>', '<g xmlns:c="%s"/>' % ("u" * 201),
+                       '<rect fill="url(data:image/svg+xml,x)"/>'):
             self.assertTrue(brandlib.svg_is_unsafe((self.WHOLE % inside).encode()), inside)
         self.assertTrue(brandlib.svg_is_unsafe(b'<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'))
         self.assertTrue(brandlib.svg_is_unsafe(b'<!DOCTYPE svg [<!ATTLIST svg onload CDATA "alert(1)">]><svg/>'))
+        named = '<!DOCTYPE svg PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "x.dtd"><svg style="fill:url&lpar;https://a.example/x&rpar;"/>'
+        self.assertTrue(brandlib.svg_is_unsafe(named.encode()))
+        hidden = '<?xml version="1.0" encoding="%s"?><svg><desc><![CDATA[\u00c1]]></desc><!-- ]]></desc><script/><desc> --></svg>'
+        self.assertTrue(brandlib.svg_is_unsafe((hidden % "shift_jis").encode()))
+        self.assertFalse(brandlib.svg_is_unsafe((hidden % "UTF-8").encode()))
         self.assertTrue(brandlib.svg_is_unsafe("<svg><script/></svg>".encode("utf-16")))
 
     def test_safe(self):
+        self.assertFalse(brandlib.svg_is_unsafe(b'<?xml version="1.0" encoding="iso-8859-1"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg/>'))
         for inside in ('<path d="M0 0"/>', '<use href="#a"/>', '<rect fill="url(#a)"/>', "<title>Reset on Monday</title>", '<image href="data:image/png;base64,AA"/>',
-                       '<path style="fill: url(&quot;#a&quot;)"/>', '<g data-srcset=""/>', '<g b:base="navy"/>', "<title>How srcset= and url(https://a.example) work</title>", "<path style='fill: url(&#39;#a&#39;)'/>", '<title><![CDATA[Logo]]></title><path fill="url(&quot;#a&quot;)"/>'):
+                       '<path style="fill: url(&quot;#a&quot;)"/>', '<g data-srcset=""/>', '<g b:base="navy"/>', '<b:view b:zoom="fit(all)"/>', '<g style="filter:brightness(0) invert(1)"/>',
+                       '<flowRoot><flowRegion><rect/></flowRegion><flowPara>Tea</flowPara></flowRoot>', '<a href="#a"><g aria-label="Tea(UK)"/></a>',
+                       '<linearGradient id="a" gradientTransform="rotate(45)"><stop style="stop-color:rgb(1,2,3)"/></linearGradient>',
+                       "<style>@media (prefers-color-scheme:dark){path:not(.a){fill:#fff}} .b{clip-path:url( '#a' )}</style>", "<title>How srcset= and url(https://a.example) work</title>", "<path style='fill: url(&#39;#a&#39;)'/>", '<title><![CDATA[Logo]]></title><path fill="url(&quot;#a&quot;)"/>'):
             self.assertFalse(brandlib.svg_is_unsafe((self.WHOLE % inside).encode()), inside)
 
 

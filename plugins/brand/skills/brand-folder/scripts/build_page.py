@@ -100,7 +100,7 @@ def embed(folder, image):
     if len(data) > MAX_EMBED:
         return None, "too large to show here"
     if mime == "image/svg+xml" and brandlib.svg_is_unsafe(data):
-        return None, "not shown: this SVG holds script, reaches outside itself or can't be read"
+        return None, "not shown: this SVG can't be cleared as a plain drawing (it may hold script, animation or an outside address)"
     return "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii")), None
 
 

@@ -72,37 +72,61 @@ def unescape(name):
     return re.sub(r"\\(?:([0-9a-fA-F]{1,6})\s?|(.))", one, name)
 
 
-_DECLARED = re.compile(r"<!(?:ENTITY|ATTLIST)|<\?xml-stylesheet", re.I)
-_ACTIVE = re.compile(r"(?:script|foreignobject|iframe|object|embed|handler|set|animate\w*)\Z")
-_CSS = re.compile(r"@import|image-set\(", re.I)
-_URL = re.compile(r"url\((?=\s*[\"']?\s*([^\"')]{0,30}))", re.I)  # the start of each address, one inside another too
-_HARMLESS = re.compile(r"#|data:image/(?:png|jpe?g|gif|webp);|\Z", re.I)
+# All that an SVG may hold and be called safe. A list of what is dangerous always misses a spelling; this one can only be too strict.
+_PLAIN = re.compile(
+    r"(?:svg|g|a|defs|symbol|use|switch|title|desc|metadata|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath"
+    r"|image|clipPath|mask|marker|pattern|linearGradient|radialGradient|stop|filter|fe[A-Z][A-Za-z]+"
+    r"|flowRoot|flowRegion|flowPara|flowSpan)\Z")
+_DECLARED = re.compile(r"(?i:<!(?:ENTITY|ATTLIST)|<\?xml-)|&(?!#|(?:amp|lt|gt|quot|apos);)")  # a browser may know names the parser drops
+_CODING = re.compile(r"<\?xml[^>]*?\sencoding\s*=\s*[\"']([^\"']*)")
+_LOCAL = r"#|data:image/(?:png|jpe?g|gif|webp);"
+_LINK = re.compile(r"[ \t\r\n]*(?:%s|\Z)" % _LOCAL, re.I)
+_CALL = re.compile(  # a function in a style, other than these
+    r"(?<![\w-])(?!(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|color|matrix|translate[xy]?|scale[xy]?|rotate|skew[xy]?|var|calc|min|max|clamp"
+    r"|blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia|cubic-bezier|not|is|where|nth-child|media|url(?=\([ \t\r\n]*[\"']?(?:%s)))\()[\w-]+\(" % _LOCAL, re.I | re.A)
+
+
+class _Drawing(ElementTree.TreeBuilder):
+    def start_ns(self, prefix, address):
+        if len(address) > 200:  # it is copied into every element's name, so a huge one takes minutes
+            raise ElementTree.ParseError("a namespace address of %d characters" % len(address))
+
+
+def parse_svg(text):
+    """The root element. ElementTree.ParseError when it isn't whole XML."""
+    return ElementTree.fromstring(text, ElementTree.XMLParser(target=_Drawing()))
 
 
 def svg_is_unsafe(data):
-    """True when an SVG holds script, animation or anything that reaches outside itself, or can't be read."""
+    """False only when everything in an SVG is known to be a plain drawing that neither runs nor reaches outside itself."""
     try:
         text = data.decode("utf-8-sig")
-        if _DECLARED.search(text):
-            return True
-        drawing = ElementTree.fromstring(text)
+        coding = _CODING.match(text)
+        coding = coding.group(1).lower() if coding else "utf-8"
+        if _DECLARED.search(text) or not (coding == "utf-8" or coding in ("us-ascii", "iso-8859-1", "windows-1252") and text.isascii()):
+            return True  # read another way, the same bytes can be another drawing
+        drawing = parse_svg(text)
     except (UnicodeDecodeError, ElementTree.ParseError):
         return True
     for element in drawing.iter():
-        space, _, name = element.tag.lower().rpartition("}")
-        if space == "{http://www.w3.org/1999/xhtml" or _ACTIVE.match(name):
+        space, _, name = element.tag.rpartition("}")
+        if space in ("{http://www.w3.org/1999/xhtml", "{http://www.w3.org/1998/Math/MathML"):
+            return True  # any other namespace is an editor's own notes, which a browser passes over
+        if space in ("", "{http://www.w3.org/2000/svg") and not _PLAIN.match(name):
             return True
-        styles = list(element.attrib.values())
-        if name == "style":
-            styles.append((element.text or "") + "".join(child.tail or "" for child in element))
+        styles = []
         for attribute, value in element.attrib.items():
-            if attribute == "{http://www.w3.org/XML/1998/namespace}base":
-                attribute = "href"  # it changes where every other address points
-            attribute = attribute.lower().rpartition("}")[2]
-            if attribute.startswith("on") or attribute in ("href", "src", "srcset") and not _HARMLESS.match(value.strip()):
+            space, _, attribute = attribute.lower().rpartition("}")
+            if attribute.startswith("on") or (space, attribute) == ("{http://www.w3.org/xml/1998/namespace", "base"):
                 return True
-        for css in styles:
-            for spelled in (css, unescape(css)):  # CSS can spell url( with escapes
-                if _CSS.search(spelled) or not all(_HARMLESS.match(link) for link in _URL.findall(spelled)):
-                    return True
+            if attribute in ("href", "src", "srcset") and not _LINK.match(value):
+                return True
+            if not space and not attribute.startswith(("aria-", "data-")):
+                styles.append(value)
+        if name == "style":
+            if len(element) or re.search(r"@(?!media\b)", element.text or "", re.I):
+                return True
+            styles.append(element.text or "")
+        if any("\\" in css or _CALL.search(css) for css in styles):  # a backslash can spell any name another way
+            return True
     return False

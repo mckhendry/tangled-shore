@@ -1046,7 +1046,7 @@ class Pull:
                 svg = svg[:4] + ' %s="%s"' % (name, address) + svg[4:]
         data = svg.encode("utf-8")
         try:
-            ElementTree.fromstring(data)
+            brandlib.parse_svg(data)
         except ElementTree.ParseError:  # HTML forgives a missing quote or end tag, a file of its own doesn't
             self.skip(where, "a drawing in the page", "its code works in the page but not as a file of its own")
             return
