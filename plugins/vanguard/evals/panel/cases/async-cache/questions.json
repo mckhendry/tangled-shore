@@ -1,0 +1,20 @@
+[
+ {
+  "id": "duplicate-fetch",
+  "ask": "Can two requests for the same key, neither of them cached yet, both call `fetch`?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "lost-count",
+  "ask": "Can `hits` end up lower than the number of times a request found its key already cached?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

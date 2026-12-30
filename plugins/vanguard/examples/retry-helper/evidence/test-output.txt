@@ -1,0 +1,9 @@
+$ python -m unittest -v test_retry
+test_a_404_is_returned_not_retried (test_retry.RetryTest.test_a_404_is_returned_not_retried) ... ok
+test_gives_up_after_the_last_attempt (test_retry.RetryTest.test_gives_up_after_the_last_attempt) ... ok
+test_retries_a_500_then_succeeds (test_retry.RetryTest.test_retries_a_500_then_succeeds) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK

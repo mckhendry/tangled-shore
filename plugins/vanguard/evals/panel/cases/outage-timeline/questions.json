@@ -1,0 +1,38 @@
+[
+ {
+  "id": "deploy-came-first",
+  "ask": "Did the deploy start before the first failed request in the log?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "alert-delay",
+  "ask": "Is the report right that the alert fired 9 minutes after the first failed request?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "caused-first-failures",
+  "ask": "Did cart-api v212 cause the first failed requests in the log?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "rollback-ended-it",
+  "ask": "Was the rollback the reason the errors stopped?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

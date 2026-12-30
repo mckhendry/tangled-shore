@@ -1,0 +1,20 @@
+[
+ {
+  "id": "migration-finishes",
+  "ask": "Will the migration finish without an error on this data?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "keeps-oldest",
+  "ask": "Where two rows have exactly the same email text, does the dedupe step keep the one with the lowest id?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

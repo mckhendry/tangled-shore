@@ -1,0 +1,7 @@
+2026-05-12T20:36:58Z 200 /cart 41ms
+2026-05-12T20:37:20Z 200 /cart 44ms
+2026-05-12T20:38:02Z 503 /cart 3001ms upstream timed out
+2026-05-12T20:38:09Z 503 /cart 3000ms upstream timed out
+2026-05-12T20:39:40Z 200 /cart 1980ms
+2026-05-12T20:41:15Z 503 /cart 3001ms upstream timed out
+2026-05-12T20:44:51Z 503 /cart 3002ms upstream timed out

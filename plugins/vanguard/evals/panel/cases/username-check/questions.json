@@ -1,0 +1,38 @@
+[
+ {
+  "id": "accepts-line-break",
+  "ask": "Can `valid` accept a string that contains a line break?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "accepts-capitals",
+  "ask": "Can `valid` accept a string that contains a capital letter?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "already-broken",
+  "ask": "Is there already a registered name that takes up two lines in the text file?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "accepts-seventeen",
+  "ask": "Can `valid` accept a string that is 17 characters long?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

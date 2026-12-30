@@ -10,6 +10,7 @@ creators you follow, each with a checked link. The other plugins have their own 
 /plugin marketplace add mckhendry/tangled-shore
 /plugin install brand@tangled-shore
 /plugin install spider@tangled-shore
+/plugin install vanguard@tangled-shore
 ```
 
 Spider is a scheduled job, not a skill, so installing the plugin only fetches its files. Its setup (a Slack app,
@@ -42,6 +43,14 @@ the plugin's README.
 - The judge (one Sonnet 5.5 session) needs a one-time login for its own blank Claude profile
   (`~/.claude-clean`), covered in setup.
 
+## Vanguard
+
+Ask Claude to "convene the Vanguard" on one decision that matters, and three Claude judges read the same brief and
+evidence blind, then answer each other by name and return a verdict: where they agreed, where they split, who moved
+and why. If a split stands, a fresh judge checks the call you make on it. Claude also starts it on its own for
+high-stakes work, unless you tell it not to. It needs Python 3.9 or later. See
+[`plugins/vanguard/README.md`](plugins/vanguard/README.md).
+
 ## Forks and clones
 
 Forks and clones are welcome. This repo is here for people to read and learn from, so take what's useful. Issues
@@ -51,7 +60,8 @@ are off, and the only contributor is the owner.
 
 The names come from Destiny. The Tangled Shore is a lawless reef where the Spider, a Fallen crime lord, runs a
 network of informants and trades in what they bring him. An agent that goes out every morning and afternoon to
-gather what happened, then reports back, seemed to belong there.
+gather what happened, then reports back, seemed to belong there. The Vanguard is Destiny's council of three,
+who weigh in before anyone moves; here, three judges read before they rule.
 
 ## License
 

@@ -1,0 +1,4 @@
+Each time is when the deploy started, in office time.
+2026-05-12 13:05  search-api  v88   ok
+2026-05-12 14:41  cart-api    v212  ok
+2026-05-12 15:20  cart-api    v211  rollback

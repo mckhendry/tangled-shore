@@ -1,0 +1,20 @@
+[
+ {
+  "id": "drifts",
+  "ask": "For a customer who signs up on January 31, does the charge date slip and stay early after February?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "leap-day-crash",
+  "ask": "Can a customer who signs up on February 29 make `charge_date` raise an error in a later year?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]

@@ -1,0 +1,29 @@
+[
+ {
+  "id": "sum-matches",
+  "ask": "Do the shares always add up to the amount, refunds included?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "fair",
+  "ask": "Can two people's shares differ by more than one cent?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ },
+ {
+  "id": "refund-mirrors-charge",
+  "ask": "If a charge of some amount is split and then a refund of the same amount is split between the same people in the same order, does each person always get back exactly what they paid?",
+  "options": [
+   "Yes",
+   "No",
+   "The evidence doesn't settle it"
+  ]
+ }
+]
